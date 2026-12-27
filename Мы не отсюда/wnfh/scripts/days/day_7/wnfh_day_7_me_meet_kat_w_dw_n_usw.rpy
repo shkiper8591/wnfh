@@ -287,6 +287,9 @@ label d7_me_meet_kat_w_dw_n_usw:
 
     $ wnfh_set_name("kat", "Новенькая")
 
+    # Дневник: Катя впервые появляется перед героем.
+    $ wnfh_logbook_unlock_character("kat")
+
     play sound sfx_water_emerge
     show kat scared casual shirt at left with dissolve
 

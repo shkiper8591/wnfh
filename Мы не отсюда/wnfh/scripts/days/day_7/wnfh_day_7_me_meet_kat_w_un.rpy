@@ -61,6 +61,8 @@ label d7_me_meet_kat_w_un:
     stop music fadeout 3.5
     scene bg ext_bus
     show un surprise pioneer at right
+    # Дневник: Катя впервые появляется перед героем.
+    $ wnfh_logbook_unlock_character("kat")
     show kat normal casual shirt far at left
     with santa_barbara_out_blure_dissolve2
     play ambience ambience_camp_entrance_day fadein 2.0

@@ -1,4 +1,5 @@
 label wnfh_day_11:
+    call screen wnfh_scheme_day_recap(10)
     $ wnfh_set_time("sunset")
     $ renpy.pause(1.0)
     play ambience ambience_int_cabin_evening fadein 3

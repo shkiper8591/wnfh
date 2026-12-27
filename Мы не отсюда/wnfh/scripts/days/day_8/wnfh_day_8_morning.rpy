@@ -1,4 +1,5 @@
 label wnfh_day_8:
+    call screen wnfh_scheme_day_recap(7)
     
     $ wnfh_set_slot_data(chapter = 1, game_date = "24-07-1989", scene = "Утро")
     $ wnfh_set_name("kat", "Катя")

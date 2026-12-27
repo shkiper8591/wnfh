@@ -44,6 +44,10 @@ init python:
         wnfh_slot_data["chapter"] = chapter
         wnfh_slot_data["game_date"] = game_date
         wnfh_slot_data["scene"] = scene
+        try:
+            wnfh_scheme_set_scene(scene)
+        except Exception:
+            pass
     
 
     def wnfh_get_string_slot_data():

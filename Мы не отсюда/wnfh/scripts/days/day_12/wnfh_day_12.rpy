@@ -1,4 +1,5 @@
 label wnfh_day_12_dream:
+    call screen wnfh_scheme_day_recap(11)
     
     scene black
     $ wnfh_set_time("prologue")

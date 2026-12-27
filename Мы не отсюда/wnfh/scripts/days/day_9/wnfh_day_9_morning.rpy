@@ -1,4 +1,5 @@
 label d9_morning:
+    call screen wnfh_scheme_day_recap(8)
 
     $ wnfh_set_slot_data(chapter = 1, game_date = "25-07-1989", scene = "Утро")
     $ wnfh_set_time("sunset")

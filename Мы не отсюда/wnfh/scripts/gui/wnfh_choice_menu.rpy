@@ -14,10 +14,8 @@ screen wnfh_choice(*args):
         action NullAction()
     key 'mousedown_5':
         action NullAction()
-    python:
-        def  wnfh_add_to_bd(data):
-            data_set = wnfh_find_Operand(data,"prod",str(data[1][0]))
-            wnfh_Data.write(str(data[1][0]),{"type":"choice","Название выбора":str(data[1][1]),"Выбранно":data[2]+1,"Текст выбора":data[0][1],"Влияние на персонажей":data_set,"rollback":False})
+    $ wnfh_choice_scheme_label = renpy.store.wnfh_scheme_current_label
+    $ wnfh_choice_scheme_file, wnfh_choice_scheme_line = renpy.get_filename_line()
     frame:
         background debug_frame["black"]
         area(0.5, 0.5, 0.7, 0.8)
@@ -69,7 +67,7 @@ screen wnfh_choice(*args):
                                 text_line_leading 16 text_line_spacing 11
                                 hovered SetDict(wnfh_button_states, index, True)
                                 unhovered SetDict(wnfh_button_states, index, False)
-                                action (Hide("wnfh_choice_0", dissolve), Function(wnfh_add_to_bd, [args[index], args[len(args) -1], index]), Jump(args[index][3]))
+                                action (Hide("wnfh_choice_0", dissolve), Function(wnfh_choice_add_to_bd, [args[index], args[len(args) -1], index], args, wnfh_choice_scheme_label, wnfh_choice_scheme_file, wnfh_choice_scheme_line), Jump(args[index][3]))
                         else:
                             textbutton args[index][1]:
                                 text_style "wnfh_text_" + renpy.store.wnfh_tymeofday
@@ -78,6 +76,6 @@ screen wnfh_choice(*args):
                                 text_line_leading 16 text_line_spacing 11
                                 hovered SetDict(wnfh_button_states, index, True)
                                 unhovered SetDict(wnfh_button_states, index, False)
-                                action (Hide("wnfh_choice_0", dissolve), Function(wnfh_add_to_bd, [args[index], args[len(args) -1], index]), Jump(args[index][3]))
+                                action (Hide("wnfh_choice_0", dissolve), Function(wnfh_choice_add_to_bd, [args[index], args[len(args) -1], index], args, wnfh_choice_scheme_label, wnfh_choice_scheme_file, wnfh_choice_scheme_line), Jump(args[index][3]))
 
     add wnfh_gui["main_menu"]["vignette"]

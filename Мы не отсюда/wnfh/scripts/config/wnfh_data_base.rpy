@@ -188,6 +188,11 @@ init -1001 python :
             self.display(data)
             self.dumpSave()
             self.dumpdb()
+            if self.path_enviroment == "wnfh_database":
+                try:
+                    wnfh_scheme_record_flag(key, value, initiator)
+                except Exception:
+                    pass
             return True
         """
         Описание:
@@ -415,6 +420,11 @@ init -1001 python :
             }
             self.dumpSave()
             self.dumpdb()
+            if self.path_enviroment == "wnfh_database":
+                try:
+                    wnfh_scheme_record_points(lovepoints)
+                except Exception:
+                    pass
 
         def delete(self , key):
             if not key in self.BD_INIT_MODULE:

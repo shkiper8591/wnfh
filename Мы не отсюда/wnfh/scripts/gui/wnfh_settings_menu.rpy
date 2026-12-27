@@ -124,6 +124,11 @@ screen wnfh_preferences(main_menu = False):
         wnfh_preferences_devtools_buttons = [
             ["debug_color"         ,"Цветовая индикация"  ,AnimatedValue(value=persistent.wnfh_debug_color, range=1.0, delay=0.1)         ,wnfh_bars["bar_full"][0], wnfh_bars["bar_null"][0], 145, 1],
         ]
+        wnfh_preferences_devtools_actions = [
+            ["clear_gallery_bg" ,"Удалить открытые фоны"     ,Function(wnfh_logbook_reset_gallery, "bg")],
+            ["clear_gallery_cg" ,"Удалить открытые арты / CG" ,Function(wnfh_logbook_reset_gallery, "cg")],
+            ["clear_scheme"     ,"Удалить прогресс схемы"    ,Function(wnfh_scheme_reset_progress)],
+        ]
 
         # ПОДПИСИ
         wnfh_preferences_display_labels = {
@@ -143,19 +148,22 @@ screen wnfh_preferences(main_menu = False):
             "sfx":                 ["Здесь живут всякие «дзынь», «хлоп» и иже с ними. Хотите тишины? Сдвиньте в ноль и игра внезапно станет артхаусом"],
             "voice":               ["Тут регулируется «атмосфера». Хотите нормально слышать окружение — выкрутите в максимум, хотите PowerPoint-презентацию — в минимум"],
             "copyright_misic":     ["Режим музыки без авторских прав. Отключает всю музыку, которая может повредить стримерам и контент мейкерам", "Останется только наша собственная музыка и та, на которую не будут ругаться площадки", "Подсказка: [value]"],
-            "widget_lp":           ["текст1", "текст2"],      
-            "widget_clock":        ["текст1", "текст2"],    
-            "widget_music_player": ["текст1", "текст2"],
-            "debug_color":         ["текст1", "текст2"],
-            "text_speed":          ["текст1", "текст2", "Подсказка: [value]"],
-            "auto_forward_time":   ["текст1", "текст2", "Подсказка: [value]"],
-            "autoforward":         ["автопереход", "текст2", "Подсказка: [value]"],
-            "skip":                ["пропуск", "текст2", "Подсказка: [value]"],
-            "font":                ["шрифт", renpy.displayable(wnfh_gui["achievements"]["handass"]), "текст2", "Подсказка: [value]"],
-            "mat_filter":          ["мат фильтр", "текст2", "Подсказка: [value]"],
-            "gaphics_mod":         ["текст1", "текст2", "Подсказка: [value]"],
-            "erotic_mod":          ["текст1", "текст2", "Подсказка: [value]"],
-            "fullscreen":          ["текст1", "текст2", "Подсказка: [value]"],
+            "widget_lp":           ["Виджет с очками персонажей в дневнике. Для каждого героя видно, сколько симпатии вы уже успели заслужить", "Если не хотите знать, кто и как к вам относится, — оставьте выключенным"],
+            "widget_clock":        ["Часы в дневнике. Показывают реальное время вашего компьютера", "Полезно, если вы потеряли счёт времени, а будильник ещё не звонил"],
+            "widget_music_player": ["Название трека, который звучит прямо сейчас, в дневнике", "Для тех, кто любит знать, что именно играет, а не просто наслаждаться"],
+            "debug_color":         ["Инструмент разработчиков: подсвечивает элементы интерфейса цветными рамками", "Обычному игроку лучше не включать — экран превратится в радужный пазл"],
+            "clear_gallery_bg":    ["Удаляет прогресс галереи по фонам: и ручные открытия, и просмотренные фоны", "Арты / CG, достижения и остальные разделы дневника останутся на месте"],
+            "clear_gallery_cg":    ["Удаляет прогресс галереи по артам / CG: и ручные открытия, и просмотренные арты", "Фоны, достижения и остальные разделы дневника останутся на месте"],
+            "clear_scheme":        ["Полностью очищает прогресс схемы прохождений: открытые узлы, ветки и дни", "Маршрут текущего сохранения тоже сбрасывается — схема снова покажет всё запертым"],
+            "text_speed":          ["Скорость печати текста. Чем выше значение, тем быстрее буквы появляются на экране", "Хотите вдумчиво читать — сдвиньте влево, любите скорочтение — вправо", "Подсказка: [value]"],
+            "auto_forward_time":   ["Пауза перед автоматическим переходом к следующей реплике", "Работает вместе с автопереходом: чем меньше значение, тем быстрее сменяются реплики", "Подсказка: [value]"],
+            "autoforward":         ["Автоматическая смена реплик без клика мышью", "Включите, чтобы смотреть игру как кино, не трогая мышь", "Подсказка: [value]"],
+            "skip":                ["Что пропускать при быстрой пролистке: только уже виденные реплики или весь текст подряд", "«Всё» пригодится при повторном прохождении, «Виденное ранее» — чтобы не проскочить новое", "Подсказка: [value]"],
+            "font":                ["Размер шрифта в диалогах и меню", renpy.displayable(wnfh_gui["achievements"]["handass"]), "Крупный удобен тем, кто читает с дивана, обычный — тем, кто и так всё видит", "Подсказка: [value]"],
+            "mat_filter":          ["Что делать с нецензурной лексикой", "Можно оставить как есть, включить цензуру или заменить мат на литературные варианты — решайте сами", "Подсказка: [value]"],
+            "gaphics_mod":         ["Качество графики: от «Хуёвого графона» до «Ультра HD 4К пожар RTX 5090»", "Если компьютер начинает гудеть как взлетающий самолёт — сдвиньте ползунок пониже", "Подсказка: [value]"],
+            "erotic_mod":          ["Сцены с эротикой: без них или с ними", "Если предпочитаете обходиться без лишнего — оставьте «Для пуританок»", "Подсказка: [value]"],
+            "fullscreen":          ["Оконный или полноэкранный режим", "Если картинка разъехалась или не влезает в экран — попробуйте переключить", "Подсказка: [value]"],
         }
 
         if main_menu: # ==================== Костыль для совместимости окна с главным меню
@@ -696,7 +704,7 @@ screen wnfh_preferences(main_menu = False):
                                                                 hovered Show("wnfh_preferences_tits", dick = wnfh_button_tits[wnfh_preferences_other_buttons[element][0]], value=wnfh_preferences_display_labels[wnfh_preferences_other_buttons[element][0]][pref_integer_value])
                     if debug_switch:
                         frame: # ============================ Пятый блок
-                            area(0.5, 0.0, 1.0, (wnfh_frames_elements["settings_title_bg"][2] + 10) + len(wnfh_preferences_devtools_buttons) * 65 + 100) 
+                            area(0.5, 0.0, 1.0, (wnfh_frames_elements["settings_title_bg"][2] + 10) + (len(wnfh_preferences_devtools_buttons) + len(wnfh_preferences_devtools_actions)) * 65 + 100) 
                             xanchor 0.5 yanchor 0.0
                             background debug_frame["turquoise"]
                             vbox:
@@ -727,7 +735,7 @@ screen wnfh_preferences(main_menu = False):
                                         size 35
             
                                 frame:
-                                    area(0.5, 0.0, 0.9, 250)
+                                    area(0.5, 0.0, 0.9, (len(wnfh_preferences_devtools_buttons) + len(wnfh_preferences_devtools_actions)) * 65 + 55)
                                     xanchor 0.5 yanchor 0.0
                                     background debug_frame["black"]
                                     vbox:
@@ -770,6 +778,34 @@ screen wnfh_preferences(main_menu = False):
                                                                     action ToggleField(persistent, "wnfh_" + wnfh_preferences_devtools_buttons[element][0], i, i+1)
                                                                     background debug_frame["red"]
                                                                     hovered Show("wnfh_preferences_tits", dick = wnfh_button_tits[wnfh_preferences_devtools_buttons[element][0]])
+                                        for element in range(len(wnfh_preferences_devtools_actions)):
+                                            $ wnfh_dev_action = wnfh_preferences_devtools_actions[element]
+                                            $ wnfh_dev_action_bg, wnfh_dev_action_fg, wnfh_dev_action_hover_bg = wnfh_logbook_button_parts()
+                                            frame:
+                                                area(0.5, 0.5, 1.0, 57)
+                                                xanchor 0.5 yanchor 0.5
+                                                background debug_frame["black"]
+                                                frame:
+                                                    background debug_frame["red"]
+                                                    area(0.0, 0.5, 0.56, 1.0)
+                                                    xanchor 0.0 yanchor 0.5
+                                                    text wnfh_dev_action[1]:
+                                                        style "wnfh_text_" + renpy.store.wnfh_tymeofday
+                                                        size 24
+                                                button:
+                                                    style "wnfh_buttons"
+                                                    area(1.0, 0.5, 380, 45)
+                                                    xanchor 1.0 yanchor 0.5
+                                                    background wnfh_dev_action_bg
+                                                    foreground wnfh_dev_action_fg
+                                                    hover_background wnfh_dev_action_hover_bg
+                                                    action wnfh_dev_action[2]
+                                                    hovered Show("wnfh_preferences_tits", dick = wnfh_button_tits[wnfh_dev_action[0]])
+                                                    text "Удалить":
+                                                        style "wnfh_text_" + renpy.store.wnfh_tymeofday
+                                                        size 22
+                                                        align (0.5, 0.5)
+                                                        at wnfh_mm_button_hover_atl()
             frame:
                 background debug_frame["green"]
                 area(1.0, 0.5, 50, 1.0)

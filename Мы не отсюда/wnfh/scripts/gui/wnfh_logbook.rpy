@@ -242,6 +242,60 @@ init python:
             return True
 
 
+    def wnfh_logbook_reset_gallery(mode=None):
+        """Сбросить открытые изображения галереи.
+
+        mode — "bg" (фоны), "cg" (арты/CG) или None (все режимы).
+        Очищает и ручные открытия текущего сохранения, и просмотренные изображения.
+        """
+        if mode is not None:
+            mode = wnfh_logbook_normalize_gallery_mode(mode)
+            if mode is None:
+                return False
+            modes = [mode]
+        else:
+            modes = list(wnfh_gallery_modes)
+
+        try:
+            unlocked = store.wnfh_logbook_unlocked_gallery
+        except Exception:
+            unlocked = None
+        if not isinstance(unlocked, list):
+            unlocked = []
+            store.wnfh_logbook_unlocked_gallery = unlocked
+
+        removed = 0
+        for gallery_mode in modes:
+            prefix = gallery_mode + ":"
+            kept = []
+            for gallery_key in unlocked:
+                if isinstance(gallery_key, basestring) and gallery_key.startswith(prefix):
+                    removed += 1
+                else:
+                    kept.append(gallery_key)
+            unlocked[:] = kept
+
+            try:
+                seen = persistent._seen_images
+            except Exception:
+                seen = None
+            if seen is not None:
+                for image_name in wnfh_gallery_image_names(gallery_mode):
+                    try:
+                        seen_key = (gallery_mode, image_name)
+                        if seen_key in seen:
+                            seen.discard(seen_key)
+                            removed += 1
+                    except Exception:
+                        pass
+
+        try:
+            renpy.save_persistent()
+        except Exception:
+            pass
+        return removed > 0
+
+
     def wnfh_logbook_button_parts(background_color=None, line_color=None, gradient_color=None, base_alpha=1.0, gradient_from_left=False):
         button_time = renpy.store.wnfh_tymeofday
 

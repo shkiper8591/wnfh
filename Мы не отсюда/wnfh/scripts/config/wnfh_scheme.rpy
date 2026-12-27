@@ -627,6 +627,22 @@ init -997 python:
         wnfh_scheme_export_json(data)
 
 
+    def wnfh_scheme_reset_progress():
+        """Полностью очистить прогресс схемы: глобальные открытия и маршрут текущего сохранения."""
+        try:
+            data = wnfh_scheme_empty_data()
+            persistent.wnfh_scheme_data = data
+            store.wnfh_scheme_run = {"events": []}
+            wnfh_scheme_export_json(data)
+            try:
+                renpy.save_persistent()
+            except Exception:
+                pass
+            return True
+        except Exception:
+            return False
+
+
     def wnfh_scheme_mark_day_visited(day):
         try:
             day = int(day)
@@ -915,6 +931,9 @@ init -997 python:
                 days[int(node.get("day"))] = True
             except Exception:
                 pass
+        # Раздел «Пролог» в меню схемы не показываем.
+        if 0 in days:
+            del days[0]
         return sorted(days.keys())
 
 

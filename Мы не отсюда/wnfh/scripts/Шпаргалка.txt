@@ -84,3 +84,36 @@ renpy.play(wnfh_sfx_list["ps4_ach"], channel="sound")
         xalign 0.645
         xanchor 0.5
         yanchor 0.0
+
+
+Дневник: персонажи и факты
+    Команды уже есть в scripts/gui/wnfh_logbook.rpy. Ставить в сюжет отдельной строкой с "$"
+    в нужном месте (после сцены или выбора):
+
+        $ wnfh_logbook_unlock_character("kat")     # открыть карточку персонажа в дневнике
+        $ wnfh_logbook_unlock_fact("kat", 1)       # открыть факт №1; персонаж откроется сам
+
+    Теги персонажей — ключи wnfh_characters: kat, un, mi, dv, usw, sl, mt, din, sv, mz, me и т.д.
+    Номера фактов начинаются с 1 и идут в порядке списка "facts" в wnfh_logbook_characters_info.
+    Повторный вызов безопасен, неверный тег или номер факта вернёт False.
+
+
+Дневник: галерея
+    Команды в scripts/gui/wnfh_logbook.rpy:
+
+        $ wnfh_logbook_unlock_art("d8_me_kat_boathouse_wnfh")              # арт/CG
+        $ wnfh_logbook_unlock_cg("d8_me_kat_boathouse_wnfh")               # то же самое
+        $ wnfh_logbook_unlock_background("ext_sky_wnfh")                   # фон
+        $ wnfh_logbook_unlock_gallery("cg", "d8_me_kat_boathouse_wnfh")    # универсальный вариант
+
+    Имя изображения — имя файла без расширения и без тега "bg " / "cg ".
+    Теги персонажей для артов задаются в wnfh_gallery_character_tags в scripts/config/wnfh_lists.rpy.
+    Все CG уже перечислены там с пустыми списками — просто заполни нужные:
+
+        "d8_me_kat_boathouse_wnfh": ["me", "kat"],
+
+    Список артов и фонов собирается автоматически из wnfh/images/cg и wnfh/images/bg;
+    особые сборные изображения перечислены в wnfh_gallery_extra_items там же.
+    Новый файл сразу появится в галерее, а для фильтра по персонажам добавь его имя и теги в словарь.
+    Если изображение уже показывалось в сюжете, Ren'Py сам пометит его просмотренным;
+    команда нужна для гарантированной или ручной разблокировки.

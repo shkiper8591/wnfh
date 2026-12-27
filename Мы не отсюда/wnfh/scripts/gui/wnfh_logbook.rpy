@@ -15,6 +15,7 @@ init -1:
 
 default wnfh_logbook_unlocked_characters = []
 default wnfh_logbook_unlocked_facts = []
+default wnfh_logbook_unlocked_gallery = []
 
 
 init python:
@@ -180,12 +181,55 @@ init python:
                 result.append(fact_text)
         return result
 
-    def wnfh_logbook_image_seen(mode, name):
-        try:
-            if (mode, name) not in persistent._seen_images:
-                return False
-        except Exception:
+    def wnfh_logbook_gallery_key(mode, name):
+        return "%s:%s" % (mode, name)
+
+    def wnfh_logbook_normalize_gallery_mode(mode):
+        if mode in ("bg", "background", "backgrounds"):
+            return "bg"
+        if mode in ("cg", "art", "arts"):
+            return "cg"
+        return None
+
+    def wnfh_logbook_is_gallery_unlocked(mode, name):
+        return wnfh_logbook_gallery_key(mode, name) in wnfh_logbook_unlocked_gallery
+
+    def wnfh_logbook_unlock_gallery(mode, name):
+        """Открыть конкретное изображение в галерее дневника.
+
+        mode — "bg" (фоны) или "cg" (арты/CG).
+        Пример: $ wnfh_logbook_unlock_gallery("cg", "d8_me_kat_boathouse_wnfh")
+        """
+        mode = wnfh_logbook_normalize_gallery_mode(mode)
+        if mode is None:
             return False
+        if not wnfh_gallery_has_item(mode, name):
+            return False
+
+        gallery_key = wnfh_logbook_gallery_key(mode, name)
+        if gallery_key not in wnfh_logbook_unlocked_gallery:
+            wnfh_logbook_unlocked_gallery.append(gallery_key)
+        return True
+
+    def wnfh_logbook_unlock_art(name):
+        """Открыть арт/CG в галерее. Пример: $ wnfh_logbook_unlock_art("d8_me_kat_boathouse_wnfh")"""
+        return wnfh_logbook_unlock_gallery("cg", name)
+
+    def wnfh_logbook_unlock_cg(name):
+        """Синоним wnfh_logbook_unlock_art для CG-изображений."""
+        return wnfh_logbook_unlock_gallery("cg", name)
+
+    def wnfh_logbook_unlock_background(name):
+        """Открыть фон в галерее. Пример: $ wnfh_logbook_unlock_background("ext_sky_wnfh")"""
+        return wnfh_logbook_unlock_gallery("bg", name)
+
+    def wnfh_logbook_image_seen(mode, name):
+        if not wnfh_logbook_is_gallery_unlocked(mode, name):
+            try:
+                if (mode, name) not in persistent._seen_images:
+                    return False
+            except Exception:
+                return False
 
         try:
             return renpy.has_image((mode, name), exact=True)
@@ -316,6 +360,7 @@ screen wnfh_logbook():
     default wnfh_logbook_section = None
     default wnfh_logbook_character = None
     default wnfh_logbook_gallery_mode = "bg"
+    default wnfh_logbook_gallery_character = None
     default wnfh_logbook_gallery_page = 0
     default wnfh_logbook_gallery_item = None
     default wnfh_logbook_achievements_page = 0
@@ -634,8 +679,11 @@ screen wnfh_logbook():
                                         xmaximum 508
 
     elif wnfh_logbook_section == "gallery":
-        $ wnfh_logbook_gallery_modes = [("bg", "Фоны"), ("cg", "CG")]
-        $ wnfh_logbook_gallery_pages = wnfh_gallery_grid[wnfh_logbook_gallery_mode]
+        $ wnfh_logbook_gallery_modes = [("bg", "Фоны"), ("cg", "Арты / CG")]
+        $ wnfh_logbook_gallery_filter_characters = wnfh_gallery_mode_characters(wnfh_logbook_gallery_mode)
+        if wnfh_logbook_gallery_character not in wnfh_logbook_gallery_filter_characters:
+            $ wnfh_logbook_gallery_character = None
+        $ wnfh_logbook_gallery_pages = wnfh_gallery_filtered_pages(wnfh_logbook_gallery_mode, wnfh_logbook_gallery_character)
         $ wnfh_logbook_gallery_page_index = wnfh_logbook_gallery_page
         if wnfh_logbook_gallery_page_index >= len(wnfh_logbook_gallery_pages):
             $ wnfh_logbook_gallery_page_index = len(wnfh_logbook_gallery_pages) - 1
@@ -674,7 +722,7 @@ screen wnfh_logbook():
                                 background wnfh_logbook_theme_bg
                                 foreground wnfh_logbook_theme_fg
                                 hover_background wnfh_logbook_theme_hover_bg
-                                action [SetScreenVariable("wnfh_logbook_gallery_mode", gallery_mode_id), SetScreenVariable("wnfh_logbook_gallery_page", 0), SetScreenVariable("wnfh_logbook_gallery_item", None)]
+                                action [SetScreenVariable("wnfh_logbook_gallery_mode", gallery_mode_id), SetScreenVariable("wnfh_logbook_gallery_character", None), SetScreenVariable("wnfh_logbook_gallery_page", 0), SetScreenVariable("wnfh_logbook_gallery_item", None)]
                                 text gallery_mode_title:
                                     style "wnfh_text_" + renpy.store.wnfh_tymeofday
                                     size 24
@@ -697,6 +745,38 @@ screen wnfh_logbook():
                                         size 22
                                         at wnfh_mm_button_hover_atl()
                                         if gallery_page_active:
+                                            color wnfh_tint_color[renpy.store.wnfh_tymeofday][1]
+                    if wnfh_logbook_gallery_filter_characters:
+                        hbox:
+                            spacing 8
+                            xalign 0.0
+                            frame:
+                                ysize 40
+                                padding (0, 0)
+                                background None
+                                text "Персонажи:":
+                                    style "wnfh_logbook_body"
+                                    size 19
+                                    xalign 0.5
+                                    yalign 0.5
+                            for gallery_filter_id in [None] + wnfh_logbook_gallery_filter_characters:
+                                $ gallery_filter_active = (gallery_filter_id == wnfh_logbook_gallery_character)
+                                $ gallery_filter_title = "Все" if gallery_filter_id is None else wnfh_gallery_character_name(gallery_filter_id)
+                                button:
+                                    style "wnfh_buttons"
+                                    xminimum 64
+                                    ysize 40
+                                    xpadding 12
+                                    ypadding 6
+                                    background wnfh_logbook_theme_bg
+                                    foreground wnfh_logbook_theme_fg
+                                    hover_background wnfh_logbook_theme_hover_bg
+                                    action [SetScreenVariable("wnfh_logbook_gallery_character", gallery_filter_id), SetScreenVariable("wnfh_logbook_gallery_page", 0), SetScreenVariable("wnfh_logbook_gallery_item", None)]
+                                    text gallery_filter_title:
+                                        style "wnfh_text_" + renpy.store.wnfh_tymeofday
+                                        size 18
+                                        at wnfh_mm_button_hover_atl()
+                                        if gallery_filter_active:
                                             color wnfh_tint_color[renpy.store.wnfh_tymeofday][1]
                     grid 4 3:
                         spacing 18

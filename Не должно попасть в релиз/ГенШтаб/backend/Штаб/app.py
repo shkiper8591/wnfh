@@ -249,24 +249,16 @@ def _strip_comment(line: str) -> str:
 def _triple_quote_after(line: str, current: Optional[str]) -> Optional[str]:
     """Отслеживает многострочные docstring-и, чтобы не искать в них вызовы."""
     state = current
-    index = 0
-    while index < len(line) - 2:
-        found = None
-        for token in ('"""', "'''"):
-            if line.startswith(token, index):
-                found = token
-                break
-        if found:
-            if state == found:
-                state = None
-            elif state is None:
-                state = found
-            index += 3
-            continue
-        index += 1
+    for match in _TRIPLE_TOKEN_RE.finditer(line):
+        token = match.group(0)
+        if state == token:
+            state = None
+        elif state is None:
+            state = token
     return state
 
 
+_TRIPLE_TOKEN_RE = re.compile(r'"""|\'\'\'')
 _PYTHON_BLOCK_RE = re.compile(
     r"^\s*(?:init\s+-?\d+\s+)?python(?:\s+\w+)*\s*:\s*$"
 )
@@ -321,6 +313,28 @@ class AuditContext:
             entry.get("call_name") or entry.get("name"): entry for entry in self.functions
         }
         self.usage = {name: 0 for name in self.call_names if isinstance(name, str)}
+        usage_names = sorted(
+            (name for name in self.call_names if isinstance(name, str)),
+            key=len,
+            reverse=True,
+        )
+        self.usage_pattern = (
+            re.compile(
+                r"(?<![\w.])(?P<name>"
+                + "|".join(re.escape(name) for name in usage_names)
+                + r")\s*\("
+            )
+            if usage_names
+            else None
+        )
+        self.usage_hints = tuple(
+            sorted(
+                {
+                    name.split("_", 1)[0] + "_" if "_" in name else name
+                    for name in usage_names
+                }
+            )
+        )
 
 
 def _issue(
@@ -379,14 +393,12 @@ def audit_file(path: Path, relative_name: str, context: AuditContext) -> Tuple[i
             python_indent = None
 
         # Учитываем использования функции в активном коде (без комментариев/docstring-ов).
-        for entry in context.functions:
-            call_name = entry.get("call_name") or entry.get("name")
-            if not isinstance(call_name, str):
-                continue
-            pattern = r"(?<![\w.])" + re.escape(call_name) + r"\s*\("
-            matches = list(re.finditer(pattern, code))
-            if matches:
-                context.usage[call_name] = context.usage.get(call_name, 0) + len(matches)
+        if context.usage_pattern is not None and any(
+            marker in code for marker in context.usage_hints
+        ):
+            for match in context.usage_pattern.finditer(code):
+                call_name = match.group("name")
+                context.usage[call_name] = context.usage.get(call_name, 0) + 1
 
         if _PYTHON_BLOCK_RE.match(code):
             python_indent = indent

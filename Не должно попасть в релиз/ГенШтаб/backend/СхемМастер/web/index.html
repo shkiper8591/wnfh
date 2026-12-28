@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>СхемМастер — редактор схемы</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">С</div>
+      <div>
+        <div class="brand-name">СхемМастер</div>
+        <div class="brand-sub">визуальный редактор схемы мода «Мы не отсюда»</div>
+      </div>
+    </div>
+    <div id="topStatus" class="status-chips" aria-live="polite"></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnGenerate" title="Пересобрать схему из .rpy. Ручные позиции, заголовки и стрелки сохраняются.">↻ Обновить из сценария</button>
+      <button class="btn ghost" id="btnLoadBaked" title="Взять запечённую схему из мода и заменить ею текущий проект.">Загрузить из мода</button>
+      <button class="btn" id="btnSave" title="Ctrl+S. Сохранить рабочий проект инструмента (мод не меняется).">Сохранить проект</button>
+      <button class="btn primary" id="btnBake" title="Записать готовую схему с раскладкой в файл мода.">Запечь в мод</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span>Дни</span>
+        <span id="dayTotal" class="muted"></span>
+      </div>
+      <nav id="dayList" class="day-list" aria-label="Дни сюжета"></nav>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-head">
+        <span>Свойства</span>
+        <span id="selectionKind" class="muted"></span>
+      </div>
+      <div id="inspector" class="inspector"></div>
+    </aside>
+
+    <main class="workspace">
+      <div class="workspace-head">
+        <div class="day-heading">
+          <div class="eyebrow" id="dayEyebrow">СХЕМА</div>
+          <h1 id="dayTitle">День</h1>
+          <div class="day-summary" id="daySummary"></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn small" id="btnFit" title="Подогнать схему дня под окно">Показать всё</button>
+          <button class="btn small" id="btnAutoLayout" title="Вернуть автоматические позиции всем блокам этого дня">Авторасстановка</button>
+          <button class="btn small accent" id="btnAddEdge" title="Добавить ручную стрелку">+ Связь</button>
+        </div>
+      </div>
+
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Поле схемы">
+        <div id="world" class="world">
+          <svg id="edgesSvg" class="edges-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+          <div id="nodesLayer" class="nodes-layer"></div>
+        </div>
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-title">В этот день пока нет узлов</div>
+          <div class="empty-sub">Сюжетные выборы, флаги и изменения отношений появятся здесь после генерации из сценария.</div>
+        </div>
+        <div id="zoomBadge" class="zoom-badge">100%</div>
+        <div id="busy" class="busy" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="busyText">Пересчитываю стрелки…</span>
+        </div>
+      </div>
+      <div class="viewport-help">
+        <span><b>Колесо</b> — масштаб</span>
+        <span><b>Пустое место</b> — панорама</span>
+        <span><b>Блок</b> — перетащить</span>
+        <span><b>Линия</b> — выбрать и поправить</span>
+        <span><b>Ctrl+Z / Ctrl+Y</b> — отмена и повтор</span>
+      </div>
+    </main>
+
+    <aside class="rightbar">
+      <section class="panel-section">
+        <h2>Состояние</h2>
+        <div id="statusPanel" class="status-panel"></div>
+      </section>
+      <section class="panel-section">
+        <h2>Проверка схемы</h2>
+        <div id="validation" class="validation"></div>
+      </section>
+      <section class="panel-section">
+        <h2>Последняя сборка</h2>
+        <div id="report" class="report"></div>
+      </section>
+      <section class="panel-section tips">
+        <h2>Как это работает</h2>
+        <p><b>Проект</b> хранит ваши правки и исходные данные генератора. <b>Запекание</b> записывает готовую схему с координатами и линиями в мод, чтобы игра не разбирала сценарий заново.</p>
+        <p>Если сценарий обновили, нажмите «Обновить из сценария»: новые узлы и стрелки добавятся, а ваши ручные позиции, заголовки, скрытые узлы и правки стрелок сохранятся.</p>
+        <p>Пока запечённая схема не соответствует исходникам, игра сама временно строит схему старым способом — обновление сюжета не ломает прохождение.</p>
+      </section>
+    </aside>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">РУЧНАЯ ПРАВКА</div>
+          <h2 id="modalTitle">Новая связь</h2>
+        </div>
+        <button class="icon-btn" id="modalClose" title="Закрыть">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">Откуда
+          <select id="edgeFrom"></select>
+        </label>
+        <label class="field">Куда
+          <select id="edgeTo"></select>
+        </label>
+        <label class="field">Вариант выбора
+          <select id="edgeOption"></select>
+          <small id="edgeOptionHint">Для обычных флагов и отношений вариант не используется.</small>
+        </label>
+        <div id="modalError" class="form-error" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="modalCancel">Отмена</button>
+        <button class="btn primary" id="modalApply">Добавить связь</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

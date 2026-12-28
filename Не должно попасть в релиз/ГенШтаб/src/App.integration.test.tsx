@@ -98,12 +98,7 @@ describe("интерфейс React + Ant Design", () => {
     const paths = workspacePaths(workspace);
     rmSync(".tmp-ui-backend.log", { force: true });
     backend = await startBackend({
-      hubApp: path.resolve(
-        workspace,
-        "Не должно попасть в релиз",
-        "Штаб",
-        "app.py",
-      ),
+      hubApp: path.resolve("backend", "Штаб", "app.py"),
       modDir: paths.modDir,
       projectPath: paths.projectPath,
       logPath: path.resolve(".tmp-ui-backend.log"),

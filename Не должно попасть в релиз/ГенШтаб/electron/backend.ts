@@ -149,7 +149,7 @@ async function waitForHealth(
       } catch {
         // Сервер ещё стартует — повторим запрос.
       }
-      await delay(120);
+      await delay(25);
     }
     throw new Error(
       `Python-сервер не ответил за ${Math.round(timeoutMs / 1000)} с.`,

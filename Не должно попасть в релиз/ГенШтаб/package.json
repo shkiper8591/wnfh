@@ -1,6 +1,6 @@
 {
   "name": "genshtab-desktop",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": true,
   "description": "ГенШтаб мода «Мы не отсюда»: React + TypeScript + Ant Design в Electron",
   "author": "WNFH",
@@ -17,7 +17,7 @@
     "test": "vitest run",
     "smoke": "tsc --noEmit && vite build && node scripts/build-electron.mjs && node scripts/run-smoke.mjs",
     "check": "vitest run && tsc --noEmit && vite build && node scripts/build-electron.mjs",
-    "dist": "tsc --noEmit && vite build && node scripts/build-electron.mjs && electron-builder --win portable"
+    "dist": "tsc --noEmit && vite build && node scripts/build-electron.mjs && electron-builder --win portable && node scripts/prepare-release.mjs"
   },
   "devDependencies": {
     "@ant-design/icons": "^6.3.4",
@@ -60,7 +60,7 @@
     ],
     "extraResources": [
       {
-        "from": "../Штаб",
+        "from": "backend/Штаб",
         "to": "backend/Штаб",
         "filter": [
           "app.py",
@@ -69,7 +69,7 @@
         ]
       },
       {
-        "from": "../СхемМастер",
+        "from": "backend/СхемМастер",
         "to": "backend/СхемМастер",
         "filter": [
           "app.py",
@@ -79,6 +79,7 @@
       }
     ],
     "win": {
+      "executableName": "GenShtab",
       "target": [
         {
           "target": "portable",

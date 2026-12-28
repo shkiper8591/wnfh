@@ -48,6 +48,8 @@ interface CliOptions {
 
 let mainWindow: BrowserWindow | null = null;
 let backendRef: Backend | null = null;
+let backendStartPromise: Promise<Backend> | null = null;
+let quitting = false;
 let allowedOrigin: string | null = null;
 let editorDirty = false;
 let allowEditorClose = false;
@@ -97,7 +99,7 @@ function reportFatal(error: unknown): void {
 function backendHubDir(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, "backend", "Штаб")
-    : path.resolve(app.getAppPath(), "..", "Штаб");
+    : path.join(app.getAppPath(), "backend", "Штаб");
 }
 
 function resolveWorkspace(): string {
@@ -161,37 +163,46 @@ function requireDay(value: unknown): number {
   return value;
 }
 
-function registerIpc(backend: Backend, modDir: string): void {
-  ipcMain.handle(HUB_CHANNELS.bootstrap, (event) => {
+function registerIpc(
+  getBackend: () => Promise<Backend>,
+  modDir: string,
+): void {
+  ipcMain.handle(HUB_CHANNELS.bootstrap, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return fetchJson<Bootstrap>(backend.url, "api/hub/bootstrap", 60_000);
   });
-  ipcMain.handle(HUB_CHANNELS.audit, (event) => {
+  ipcMain.handle(HUB_CHANNELS.audit, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return fetchJson<AuditReport>(backend.url, "api/hub/audit", 60_000);
   });
-  ipcMain.handle(HUB_CHANNELS.status, (event) => {
+  ipcMain.handle(HUB_CHANNELS.status, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return fetchJson<StatusPayload>(backend.url, "api/hub/status", 30_000);
   });
-  ipcMain.handle(HUB_CHANNELS.schemasterSchema, (event) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterSchema, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return fetchJson<SchemasterSchemaPayload>(
       backend.url,
       "api/schema",
       60_000,
     );
   });
-  ipcMain.handle(HUB_CHANNELS.schemasterStatus, (event) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterStatus, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return fetchJson<SchemasterStatusPayload>(
       backend.url,
       "api/status",
       30_000,
     );
   });
-  ipcMain.handle(HUB_CHANNELS.schemasterGenerate, (event, value: unknown) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterGenerate, async (event, value: unknown) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return postJson<SchemasterMutationPayload>(
       backend.url,
       "api/generate",
@@ -201,8 +212,9 @@ function registerIpc(backend: Backend, modDir: string): void {
   });
   ipcMain.handle(
     HUB_CHANNELS.schemasterRelayout,
-    (event, value: unknown, dayValue: unknown) => {
+    async (event, value: unknown, dayValue: unknown) => {
       assertTrustedSender(event);
+      const backend = await getBackend();
       return postJson<SchemasterRelayoutPayload>(
         backend.url,
         "api/relayout",
@@ -211,8 +223,9 @@ function registerIpc(backend: Backend, modDir: string): void {
       );
     },
   );
-  ipcMain.handle(HUB_CHANNELS.schemasterSave, (event, value: unknown) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterSave, async (event, value: unknown) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return postJson<SchemasterMutationPayload>(
       backend.url,
       "api/save",
@@ -220,8 +233,9 @@ function registerIpc(backend: Backend, modDir: string): void {
       120_000,
     );
   });
-  ipcMain.handle(HUB_CHANNELS.schemasterBake, (event, value: unknown) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterBake, async (event, value: unknown) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return postJson<SchemasterMutationPayload>(
       backend.url,
       "api/bake",
@@ -229,8 +243,9 @@ function registerIpc(backend: Backend, modDir: string): void {
       180_000,
     );
   });
-  ipcMain.handle(HUB_CHANNELS.schemasterLoadBaked, (event) => {
+  ipcMain.handle(HUB_CHANNELS.schemasterLoadBaked, async (event) => {
     assertTrustedSender(event);
+    const backend = await getBackend();
     return postJson<SchemasterMutationPayload>(
       backend.url,
       "api/load_baked",
@@ -401,31 +416,52 @@ async function boot(): Promise<void> {
   const hubApp = path.join(hubDir, "app.py");
   if (!existsSync(hubApp)) {
     throw new Error(
-      `Не найден серверный модуль Штаба: ${hubApp}. Пересоберите приложение или проверьте папку «Штаб» рядом.`,
+      `Не найден внутренний серверный модуль: ${hubApp}. Пересоберите приложение или восстановите папку «backend».`,
     );
   }
   const workspace = resolveWorkspace();
   const { modDir, projectPath } = workspacePaths(workspace);
   const logDir = path.join(app.getPath("userData"), "logs");
   mkdirSync(logDir, { recursive: true });
-  const backend = await startBackend({
+  const backendOptions = {
     hubApp,
     modDir,
     projectPath,
     logPath: path.join(logDir, "backend.log"),
     python: process.env.WNFH_PYTHON,
-  });
-  backendRef = backend;
-  registerIpc(backend, modDir);
+  };
+  const ensureBackend = (): Promise<Backend> => {
+    if (!backendStartPromise) {
+      backendStartPromise = startBackend(backendOptions)
+        .then((backend) => {
+          if (quitting) {
+            backend.stop();
+            throw new Error("Запуск отменён.");
+          }
+          backendRef = backend;
+          return backend;
+        })
+        .catch((error: unknown) => {
+          backendStartPromise = null;
+          throw error;
+        });
+    }
+    return backendStartPromise;
+  };
 
+  registerIpc(ensureBackend, modDir);
   mainWindow = createWindow(!cli.smoke);
+  // Окно и Python-бэкенд стартуют параллельно: первый запрос из renderer
+  // дождётся готовности сервера, не задерживая появление интерфейса.
+  void ensureBackend().catch(() => undefined);
   await loadWindow(mainWindow);
 
   if (cli.smoke) {
     const result = await runSmoke(mainWindow, modDir);
     writeSmokeResult(cli.smokeResult, result);
-    backend.stop();
+    backendRef?.stop();
     backendRef = null;
+    backendStartPromise = null;
     app.exit(result.ok ? 0 : 1);
   }
 }
@@ -445,8 +481,10 @@ if (!singleInstance) {
     app.quit();
   });
   app.on("before-quit", () => {
+    quitting = true;
     backendRef?.stop();
     backendRef = null;
+    backendStartPromise = null;
   });
 
   app

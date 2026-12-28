@@ -82,7 +82,7 @@ Select-String -LiteralPath '.\.tmp_lint_console.txt' `
 
 ## 3. Устройство дневника
 
-Основной файл: `Мы не отсюда\wnfh\scripts\gui\wnfh_logbook.rpy`.
+Основной файл дневника: `Мы не отсюда\wnfh\scripts\gui\wnfh_logbook.rpy`. Раздел «Персонажи» вынесен в `Мы не отсюда\wnfh\scripts\gui\wnfh_characters_menu.rpy`.
 
 ### Состояние и навигация
 
@@ -107,6 +107,7 @@ Select-String -LiteralPath '.\.tmp_lint_console.txt' `
 - `key "game_menu" action wnfh_logbook_back_action` — Esc/правый клик повторяет поведение кнопки «Назад» (из раздела в главный блок, из галерейного просмотра к сетке, из главного блока закрывает дневник).
 - `screen wnfh_logbook_back_button(back_action, button_y=0.08)` — отдельная кнопка «Назад» в эталонном стиле.
 - `screen wnfh_logbook_header(title, back_action)` использует её и рисует большую плашку заголовка; вызывается **только при `main_menu`**.
+- В `wnfh_logbook` раздел «Персонажи» подключается через `use wnfh_characters_menu(wnfh_logbook_section_top, wnfh_logbook_section_height, wnfh_bars, debug_frame, wnfh_logbook_character)`. Экран раздела объявлен в `wnfh_characters_menu.rpy`; выбранный персонаж по-прежнему хранится в screen-local `wnfh_logbook_character` родительского экрана, а кнопки раздела меняют его через `SetScreenVariable`.
 
 ### Оформление и шрифты
 
@@ -142,15 +143,15 @@ Select-String -LiteralPath '.\.tmp_lint_console.txt' `
 - Отображаемое имя: `wnfh_characters[character][0]` — **динамическое**. В прологе это «Новенькая»/«Рыжая», позже — «Катя»/«Алиса»; не заменять на жёстко прописанные имена из макета.
 - Цвет: `wnfh_characters[character][1]`; аватар: `wnfh_gui["avatars"][character]`.
 - Очки отношений: `wnfh_Data.getChoice_points_sum(character)`.
-- Тексты вынесены в `wnfh_logbook_characters_info` (начало файла):
-  - `"bio"` — строка под портретом;
-  - `"facts"` — список строк, выводится в правой колонке.
+- Экран раздела: `screen wnfh_characters_menu(wnfh_section_top, wnfh_section_height, wnfh_bars, debug_frame, wnfh_selected_character)` в `scripts/gui/wnfh_characters_menu.rpy`.
+- Биографии вынесены в `wnfh_logbook_characters_info` (начало `wnfh_characters_menu.rpy`): `"bio"` — строка под портретом.
+- Факты хранятся отдельным словарём `wnfh_logbook_characters_facts` в том же файле: ключ — тег персонажа, значение — словарь `{номер факта: текст}`. Номер указан явно (например, `1: "Текст факта."`), поэтому его не нужно пересчитывать по позиции; нумерация в командах начинается с **1**.
 - Тексты биографий и фактов — **черновые**: часть фактов взята из макета (особенно про Мику), часть написана по характерам. Перед релизом их должен вычитать автор; экран от содержимого не зависит.
-- `wnfh_logbook_character_info(character)` возвращает данные или безопасный fallback.
+- `wnfh_logbook_character_info(character)` возвращает биографию или безопасный fallback; `wnfh_logbook_character_facts(character)` — словарь фактов `{номер: текст}` или пустой словарь.
 - Состояние открытий хранится в сюжетных `default`-переменных `wnfh_logbook_unlocked_characters` и `wnfh_logbook_unlocked_facts` (список ключей `"tag:номер"`), поэтому оно попадает в сейвы и откатывается вместе с сюжетом. В начале нового прохождения оба списка пусты.
 - Команды для сценария:
   - `$ wnfh_logbook_unlock_character("kat")` — открыть героя (базовое описание и очки отношений становятся доступны);
-  - `$ wnfh_logbook_unlock_fact("kat", 1)` — открыть конкретный факт; нумерация фактов в `facts` идёт с **1**, не с 0. Команда сама открывает героя, если он ещё закрыт.
+  - `$ wnfh_logbook_unlock_fact("kat", 1)` — открыть конкретный факт; нумерация фактов в списке `wnfh_logbook_characters_facts` идёт с **1**, не с 0. Команда сама открывает героя, если он ещё закрыт.
   - Неверный тег или номер факта возвращает `False` и ничего не меняет. Повторный вызов безопасен (идемпотентен).
 - Первое появление Кати в текущем сюжете идёт после ветвления ужина 7-го дня; команда `$ wnfh_logbook_unlock_character("kat")` стоит перед первым `show kat` во всех трёх ветках: `wnfh_day_7_me_meet_kat_alone.rpy`, `wnfh_day_7_me_meet_kat_w_un.rpy`, `wnfh_day_7_me_meet_kat_w_dw_n_usw.rpy`. Ветка `wnfh_day_7_me_meet_kat_alt.rpy` достижима только из `..._w_dw_n_usw`, где Катя уже открыта.
 - В закрытом состоянии: имя в списке — `???`, аватар зачёрнен `TintMatrix("#000000")`, кнопка `sensitive False` (не кликается), в правой карточке силуэт и сообщение «Информация о героях пока закрыта». При наличии открытых героев выбирается первый из `wnfh_character_order`, если сохранённый выбор закрыт.
@@ -177,7 +178,7 @@ Select-String -LiteralPath '.\.tmp_lint_console.txt' `
 
 1. **Не использовать генераторные выражения внутри `python:`-блоков экранов.** Они выполняются в отдельном пространстве имён и не видят локальные переменные экранного `python:`; пример уже пойманной ошибки: `NameError: global name 'wnfh_logbook_ach_data' is not defined` в `sum(1 for ...)`. Использовать явный цикл или вынести расчёт в функцию на уровне `init python`.
 2. **Не полагаться на `min`/`max` и другие короткие built-in имена внутри `python:`-блоков экранов.** После `Shift+R`/autoreload уже возникала ошибка `TypeError: 'unicode' object is not callable` на `min(...)`. В `wnfh_logbook.rpy` все такие вызовы заменены явными `if`-проверками. Если нужна сложная логика — вынести в именованную функцию `init python`.
-3. **Не использовать Python 3-синтаксис.** Файлы исполняются Python 2.7-совместимым Ren'Py.
+3. **Не использовать Python 3-синтаксис.** Файлы исполняются Python 2.7-совместимым Ren'Py. При этом Ren'Py компилирует `.rpy` с `unicode_literals`, поэтому строки с кириллицей в `init python` можно писать без префикса `u` (так оформлены биографии и факты в `wnfh_characters_menu.rpy`).
 4. **Экранное состояние — через `default` + `SetScreenVariable`**, а не через глобальные переменные, если состояние относится только к экрану. Не сбрасывать чужие глобальные переменные.
 5. **Модальные overlay-экраны не получают `tag menu`**, если должны перекрывать уже открытое меню. Иначе Ren'Py заменит экран по тегу вместо наложения.
 6. **Проверять порядок экранов и событие `on "show"`.** Открытие `wnfh_game_menu_selector` автоматически вызывает `ToggleScreen('wnfh_logbook')`; это надо учитывать в действиях «Назад»/закрытия.

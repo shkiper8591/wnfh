@@ -55,6 +55,13 @@ init -996 python:
         if wnfh_scheme_catalog_cache is not None:
             return wnfh_scheme_catalog_cache
         try:
+            baked_catalog = wnfh_scheme_baked_get_catalog()
+        except Exception:
+            baked_catalog = None
+        if baked_catalog is not None:
+            wnfh_scheme_catalog_cache = baked_catalog
+            return wnfh_scheme_catalog_cache
+        try:
             sources = wnfh_scheme_read_story_sources()
             wnfh_scheme_catalog_cache = wnfh_scheme_build_catalog(sources)
         except Exception as error:
@@ -807,12 +814,12 @@ init -996 python:
                 start_selections.append(dict((key, candidates[key][0]) for key in day_groups if candidates[key]))
                 start_selections.append(dict((key, candidates[key][-1]) for key in day_groups if candidates[key]))
                 start_selections.append(dict(
-                    (key, min(candidates[key], key=lambda target: catalog_nodes.get(target, {}).get("order", 0)))
+                    (key, wnfh_scheme_builtin_min(candidates[key], key=lambda target: catalog_nodes.get(target, {}).get("order", 0)))
                     for key in day_groups
                     if candidates[key]
                 ))
                 start_selections.append(dict(
-                    (key, max(candidates[key], key=lambda target: catalog_nodes.get(target, {}).get("order", 0)))
+                    (key, wnfh_scheme_builtin_max(candidates[key], key=lambda target: catalog_nodes.get(target, {}).get("order", 0)))
                     for key in day_groups
                     if candidates[key]
                 ))

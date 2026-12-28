@@ -1,0 +1,1817 @@
+{
+  "version": "1.1",
+  "title": "База знаний мода «Мы не отсюда»",
+  "verified_at": "2026-12-28",
+  "intro": "Актуальный справочник по авторским функциям мода. Сверен с исходниками 28 декабря 2026 года.",
+  "categories": [
+    {
+      "id": "start",
+      "title": "Старт",
+      "description": "Карта справочника, правила вызова и сводка изменений.",
+      "accent": "#e8b75f"
+    },
+    {
+      "id": "audio",
+      "title": "Аудио",
+      "description": "Громкость, остановка и случайный звук.",
+      "accent": "#7bc8b8"
+    },
+    {
+      "id": "characters",
+      "title": "Персонажи",
+      "description": "Имена, цвет, внешний вид и теги героев.",
+      "accent": "#e899a6"
+    },
+    {
+      "id": "narrative",
+      "title": "Повествование",
+      "description": "Время суток, режим диалога и подписи сохранений.",
+      "accent": "#b2a4e8"
+    },
+    {
+      "id": "screens",
+      "title": "Экраны",
+      "description": "Экранные вызовы Ren'Py, которые не являются Python-функциями.",
+      "accent": "#e48d62"
+    },
+    {
+      "id": "achievements",
+      "title": "Достижения",
+      "description": "Выдача достижений и сброс прогресса.",
+      "accent": "#e8c869"
+    },
+    {
+      "id": "flags",
+      "title": "Флаги",
+      "description": "Сюжетные флаги: установка и чтение.",
+      "accent": "#6fb4d9"
+    },
+    {
+      "id": "choices",
+      "title": "Выборы и ЛП",
+      "description": "Результаты выборов и очки отношений.",
+      "accent": "#e78d86"
+    },
+    {
+      "id": "logbook",
+      "title": "Дневник",
+      "description": "Открытие героев, фактов и изображений в дневнике и галерее.",
+      "accent": "#8dc29a"
+    }
+  ],
+  "entries": [
+    {
+      "id": "start",
+      "type": "article",
+      "category": "start",
+      "title": "С чего начать",
+      "summary": "Короткая карта справочника и рабочего процесса: что читать сначала, где искать функцию и как быстро проверить вызов.",
+      "tags": ["старт", "навигация", "справочник"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Этот справочник заменил черновик от 12 января 2026 года и сверен с исходниками мода «Мы не отсюда». Он описывает авторские функции для сценаристов, режиссёров и разработчиков: аудио, персонажей, повествование, таймскип, достижения, флаги, выборы, очки отношений, а также команды дневника и галереи."
+        },
+        {
+          "kind": "h",
+          "text": "Если вы пишете сценарий"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Начните со статьи «Правила вызова»: там про `$`, скобки, кавычки и разницу между Python-функциями, классом `wnfh_Data` и экраном таймскипа.",
+            "Найдите нужную функцию через поиск или фильтр по разделам. В карточке есть сигнатура, параметры, примеры, предупреждения и исходный файл.",
+            "Соберите вызов в «Конструкторе вызова» и вставьте готовую строку в сценарий.",
+            "Перед коммитом откройте «Проверку сценария»: она ищет характерные ошибки в вызовах по всем файлам `scripts/days`."
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "Если вы работаете со схемой"
+        },
+        {
+          "kind": "p",
+          "text": "«СхемМастер» встроен в раздел «Инструменты» без отдельной копии. Он по-прежнему читает те же исходники, хранит рабочий проект и запекает готовую схему в мод. После обновления сюжета нажмите в нём «Обновить из сценария», а затем «Запечь в мод»."
+        },
+        {
+          "kind": "callout",
+          "tone": "info",
+          "title": "Документация — часть поставки команды",
+          "text": "База знаний лежит в `data/knowledge.json` и читается приложением при запуске. Поведение функций она не меняет: это описание того, что уже реализовано в `.rpy`."
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "article",
+      "category": "start",
+      "title": "Правила вызова",
+      "summary": "Пять правил, которые избавляют от большинства ошибок при работе с функциями мода.",
+      "tags": ["правила", "$", "кавычки", "типы", "ошибки"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Функции мода написаны на Python, а сценарий — на языке Ren'Py. Ren'Py нужно явно показать, где начинается Python-код. Отсюда почти все правила ниже."
+        },
+        {
+          "kind": "h",
+          "text": "1. Python-код в сценарии начинается с $"
+        },
+        {
+          "kind": "p",
+          "text": "Отдельная строка с вызовом функции Python пишется с `$`. Круглые скобки обязательны, даже если аргументов нет."
+        },
+        {
+          "kind": "code",
+          "caption": "Как не надо и как надо",
+          "code": "# не надо: Ren'Py не поймёт, что это вызов функции\nwnfh_set_time()\n\n# надо\n$ wnfh_set_time()"
+        },
+        {
+          "kind": "h",
+          "text": "2. Класс wnfh_Data — тоже Python"
+        },
+        {
+          "kind": "p",
+          "text": "Методы достижений, флагов, выборов и очков отношений вызываются через объект класса `wnfh_Data`. В отдельной строке не забывайте `$`, а внутри условия `if` — не добавляйте его."
+        },
+        {
+          "kind": "code",
+          "caption": "Действие и проверка",
+          "code": "# отдельное действие\n$ wnfh_Data.FlagSet(\"d8_zavtrak_s_lenoy\")\n\n# проверка в условии\nif wnfh_Data.FlagGet(\"d8_zavtrak_s_lenoy\"):\n    pass"
+        },
+        {
+          "kind": "h",
+          "text": "3. Значения по умолчанию и обязательные аргументы"
+        },
+        {
+          "kind": "p",
+          "text": "Если в сигнатуре после параметра написано `=значение`, параметр можно не передавать — функция возьмёт значение по умолчанию. Если значения по умолчанию нет, аргумент обязателен: без него вызов может упасть с ошибкой."
+        },
+        {
+          "kind": "p",
+          "text": "Аргументы передаются позиционно в порядке объявления или по имени. Если пропускаете параметр в середине, называйте переданные аргументы явно."
+        },
+        {
+          "kind": "code",
+          "caption": "Один и тот же вызов двумя способами",
+          "code": "# позиционно, все аргументы по порядку\ncall screen wnfh_time_skip(\"Прошло пять лет\", 100, santa_barbara_in_dissolve, 25, 3)\n\n# по имени: можно пропустить ненужные параметры\ncall screen wnfh_time_skip(\"Прошло пять лет\", ts_transition=santa_barbara_in_dissolve, ts_text_spd=25, ts_timer=3)"
+        },
+        {
+          "kind": "h",
+          "text": "4. Кавычки, числа и логические значения"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Строка всегда в кавычках: `\"day\"`, `\"music\"`, `\"kat\"`.",
+            "Числа — без кавычек: `0.5`, `25`, `3`.",
+            "Логические значения — `True` и `False` с большой буквы, без кавычек.",
+            "Режим диалога и переходы — идентификаторы объектов без кавычек: `adv`, `nvl`, `dissolve`.",
+            "Словарь — в фигурных скобках: `{\"kat\": 1, \"un\": 2}`. Список — в квадратных: `[a, b, c]`."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "info",
+          "title": "Дробные или целые?",
+          "text": "Громкость, затухание и скорость печати обычно дробные или целые числа. Номер главы, номер факта, номер варианта выбора и таймер — целые или числовые там, где это разрешено сигнатурой. Всегда сверяйтесь с типом в карточке функции."
+        },
+        {
+          "kind": "h",
+          "text": "5. Экран — не функция"
+        },
+        {
+          "kind": "p",
+          "text": "Таймскип вызывается как экран: `call screen wnfh_time_skip(...)`. Здесь `$` не нужен. Подробности и примеры — в карточке `wnfh_time_skip`."
+        },
+        {
+          "kind": "h",
+          "text": "Частые ошибки"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "`wnfh_set_time()` без `$` — это не вызов функции.",
+            "`$ wnfh_Data.FlagSet(\"flag\") == True` — сравнение результата не нужно; для установки оставьте только вызов.",
+            "`$ wnfh_set_mode(\"nvl\")` — строки не подходят, нужен идентификатор `nvl`.",
+            "`$ call screen wnfh_time_skip(...)` — экран так не вызывается.",
+            "`wnfh_set_time(\"prolog\")` — значения только `day`, `sunset`, `night`, `rain`, `prologue`.",
+            "`$ wnfh_play_random(\"meow1.ogg\")` — нужен список, а не строка.",
+            "`$ wnfh_Data.AddLove_points(\"kat\")` — нужен словарь `{\"kat\": 1}`."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "type": "article",
+      "category": "start",
+      "title": "Что изменилось",
+      "summary": "Главные исправления и дополнения по сравнению с исходным черновиком от 12 января 2026 года.",
+      "tags": ["изменения", "changelog", "сверка", "актуализация"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Черновик от 12 января 2026 года был полезной отправной точкой, но часть описаний отстала от кода. Ниже — что именно исправлено и добавлено при сверке 28 декабря 2026 года."
+        },
+        {
+          "kind": "h",
+          "text": "Исправлено"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "`wnfh_play_random` больше не требует «отдельного листа в wnfh_list»: функция принимает готовый список аудиофайлов или их путей и необязательный канал. Примеры обновлены.",
+            "`get_achievement` берёт ключи из `wnfh_ach_list` в `scripts/config/wnfh_lists.rpy`, а не из `wnfh_gui[\"achievements\"]`. Приведены все 10 ключей.",
+            "`wnfh_set_slot_data`: глава `0` — это «Пролог»; поддерживаются значения 0–5, и в сценариях используются 0, 1 и 2. Порог уменьшения шрифта сцены — 45 символов и больше.",
+            "`FlagSet`: значение флага может быть не только `True`/`False`, но и строкой (например, `\"dv_oblila\"`). По умолчанию по-прежнему `True`; описаны возвращаемое значение и параметр инициатора.",
+            "`getChoice_result_number`: нумерация вариантов начинается с 1, а не с 0. Примеры ключей выбора заменены на реально существующие, например `d8_choice_n10`.",
+            "`getChoice_points_sum`: суммирует записи без пометки rollback и возвращает 0, если записей с таким тегом ещё нет.",
+            "`nvl_clear` — встроенная функция Ren'Py, а не функция мода. `wnfh_set_mode` вызывает её автоматически.",
+            "`wnfh_set_time`: перечислены все допустимые значения и поведение `sprite_time`; добавлено предупреждение о недопустимых строках.",
+            "`wnfh_time_skip`: подчёркнуто, что это экран, а не Python-функция; параметры, значения по умолчанию и примеры актуализированы.",
+            "`FlagGet` при отсутствии флага не бросает исключение, а показывает служебное сообщение и возвращает `None`. Такое условие будет ложным."
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "Добавлено"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Команды дневника и галереи: `wnfh_logbook_unlock_character`, `wnfh_logbook_unlock_fact`, `wnfh_logbook_unlock_gallery` и синонимы для артов и фонов, а также `wnfh_logbook_reset_gallery`.",
+            "Методы чтения выбора: `getChoice_result_text` и `getChoice_text`.",
+            "Статья с тегами и стартовыми именами персонажей.",
+            "Инструменты «Конструктор вызова» и «Проверка сценария»; «СхемМастер» встроен в единый интерфейс."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Что уже нашла автопроверка",
+          "text": "В текущих сценариях встречаются `wnfh_set_time(\"prolog\")` и `wnfh_set_time(\"\")` — это недопустимые значения. Кроме того, в одном из файлов остался вызов несуществующей глобальной функции `wnfh_get_achievement(\"alarm\")`: нужен `$ wnfh_Data.get_achievement(\"alarm\")`. Точные файлы и строки показывает раздел «Проверка сценария». Также встречаются сравнения результата `FlagSet` через `==`; сам вызов при этом выполняется, но сравнение лишнее."
+        },
+        {
+          "kind": "h",
+          "text": "Что осталось без изменения"
+        },
+        {
+          "kind": "p",
+          "text": "Синтаксис вызова, назначение функций и формат данных не менялись. Если сценарий уже использовал корректные вызовы, после обновления документации он продолжит работать так же."
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "type": "article",
+      "category": "start",
+      "title": "Если вызов не работает",
+      "summary": "Короткий порядок действий: от пропущенного $ до неверного ключа выбора или флага.",
+      "tags": ["ошибки", "отладка", "troubleshooting", "проверка"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Сначала проверьте четыре очевидные вещи: `$` перед вызовом, круглые скобки, кавычки вокруг строк и точное имя функции. Затем найдите вызов в «Проверке сценария»."
+        },
+        {
+          "kind": "table",
+          "headers": ["Что произошло", "Вероятная причина", "Что сделать"],
+          "rows": [
+            ["Ren'Py не принимает строку за вызов функции", "Забыт `$`", "Поставить `$` перед вызовом Python-функции."],
+            ["Условие всегда ложное", "`FlagGet` или `getChoice_result_number` вернули `None`", "Проверить имя флага/ID выбора и что запись уже создана."],
+            ["Выбор «не находится»", "В качестве ID передали заголовок или старый пример `1d_3`", "Взять ID из метаданных `wnfh_choice`; пример: `d8_choice_n10`."],
+            ["Ошибка при поиске достижения", "Ключа нет в `wnfh_ach_list` или опечатка", "Сверить ключ со списком достижений в справочнике."],
+            ["Ошибка после смены времени суток", "Передано значение вне `day/sunset/night/rain/prologue`", "Исправить строку; частые ошибки — `prolog` и пустая строка."],
+            ["Таймскип не запускается", "Вызван как функция или с `$`", "Использовать `call screen wnfh_time_skip(...)` без `$`."],
+            ["Герой не появился в дневнике", "Тег не входит в `wnfh_character_order`", "Проверить тег по таблице персонажей."],
+            ["Факт в дневнике не открылся", "Номер передан с нуля или вне диапазона", "Нумерация фактов начинается с 1."],
+            ["Изображение не открылось в галерее", "Неверный режим или имени нет в текущей галерее", "Использовать `bg`/`cg` и точное имя без префикса."]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "info",
+          "title": "Чего не хватает справочнику",
+          "text": "Если функция ведёт себя иначе, чем написано здесь, проверьте строку в исходнике по ссылке в карточке: дата сверки указана в шапке базы. Для срочной проверки синтаксиса используйте Ren'Py lint, а после правок экранов — Shift+R в игре."
+        }
+      ]
+    },
+    {
+      "id": "characters-tags",
+      "type": "article",
+      "category": "characters",
+      "title": "Теги персонажей",
+      "summary": "Теги для имён, цветов, очков отношений и команд дневника. Имена даны по стартовому словарю; сценарий может менять их во время игры.",
+      "tags": ["теги", "персонажи", "kat", "un", "mi", "дневник"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Основной источник тегов — словарь `wnfh_characters` в `scripts/config/wnfh_characters.rpy`. В карточках ниже перечислены герои, которые входят в `wnfh_character_order` и отображаются в дневнике."
+        },
+        {
+          "kind": "table",
+          "headers": ["Тег", "Имя в словаре", "HEX-цвет", "Фактов в дневнике"],
+          "rows": [
+            ["kat", "Катя", "#FF97BB", "4"],
+            ["un", "Лена", "#B956FF", "4"],
+            ["mi", "Мику", "#00DEFF", "7"],
+            ["dv", "Алиса", "#FFAA00", "4"],
+            ["usw", "Ульяна", "#FF3200", "4"],
+            ["sl", "Славя", "#FFD200", "4"],
+            ["mt", "Ольга Дмитриевна", "#00EA32", "4"],
+            ["din", "Дина", "#080ACE", "3"],
+            ["sv", "Света", "#F3DA0B", "3"],
+            ["mz", "Женя", "#4A86FF", "4"]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "Сценарий может переименовать героя через `wnfh_set_name` — например, в прологе Катя сначала «Новенькая», а затем «Катя». В дневнике используется текущее имя из словаря."
+        },
+        {
+          "kind": "h",
+          "text": "Другие именованные теги"
+        },
+        {
+          "kind": "table",
+          "headers": ["Тег", "Имя в словаре"],
+          "rows": [
+            ["me", "Семён"],
+            ["el", "Сергей"],
+            ["sh", "Шурик"],
+            ["uv", "Юля"],
+            ["cs", "Виолетта Андреевна"],
+            ["voice", "... "],
+            ["gp", "Тётя Галя"],
+            ["zg", "Тётя Зина"],
+            ["sd", "Сергей Дмитриевич"],
+            ["mthusb", "Николай"]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "info",
+          "title": "Где какой тег подходит",
+          "text": "Для `wnfh_logbook_unlock_character`, `wnfh_logbook_unlock_fact` и колонки героев дневника нужны теги из `wnfh_character_order`. Для `wnfh_set_name`, `wnfh_set_char_color` и `AddLove_points` подходят и другие именованные теги из словаря. Служебные `narrator` и `th` не имеют имени в словаре и для переименования не предназначены."
+        },
+        {
+          "kind": "p",
+          "text": "Биографии, факты и их количество редактируются в `wnfh_logbook_characters_info` в начале `scripts/gui/wnfh_logbook.rpy`. После изменения числа фактов обновите и подсказку в карточке открытия факта."
+        }
+      ]
+    },
+    {
+      "id": "choices-guide",
+      "type": "article",
+      "category": "choices",
+      "title": "Как читать выборы и очки отношений",
+      "summary": "Что именно записывается после выбора, чем отличаются номер, текст и заголовок и как безопасно считать ЛП.",
+      "tags": ["выборы", "лавпоинты", "ЛП", "wnfh_choice", "rollback"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "При нажатии варианта в `wnfh_choice` мод сохраняет запись о выборе в базу текущего прохождения: ID, заголовок, текст выбранного варианта, номер выбранного варианта, влияние на персонажей и служебный признак rollback."
+        },
+        {
+          "kind": "table",
+          "headers": ["Метод", "Что возвращает", "Когда использовать"],
+          "rows": [
+            ["`getChoice_result_number(id)`", "Номер выбранного варианта, начиная с 1", "Ветвление по тому, какой вариант нажали."],
+            ["`getChoice_result_text(id)`", "Текст выбранного варианта", "Показать или сравнить формулировку выбора."],
+            ["`getChoice_text(id)`", "Заголовок выбора", "Показать название развилки."],
+            ["`getChoice_points_sum(tag)`", "Сумма ЛП персонажа по всем записям без rollback", "Пороговые проверки отношений."],
+            ["`AddLove_points(dict)`", "Ничего; добавляет новую запись", "Ручное начисление или списание ЛП."]
+          ]
+        },
+        {
+          "kind": "code",
+          "caption": "Типичное ветвление",
+          "code": "$ wnfh_Data.getChoice_result_number(\"d8_choice_n10\")\n\nif wnfh_Data.getChoice_result_number(\"d8_choice_n10\") == 2:\n    pass\n\nif wnfh_Data.getChoice_points_sum(\"kat\") >= 3:\n    pass"
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Не используйте getChoice_result_points",
+          "text": "В `wnfh_Data` остались две версии этого унаследованного метода; вторая перекрывает первую и всегда выбрасывает исключение при переданном персонаже. Для итогов по персонажу используйте `getChoice_points_sum`. Служебные `delete`, `resetDB`, `write` и `get` не входят в авторский API: они могут менять базу прохождения."
+        },
+        {
+          "kind": "callout",
+          "tone": "info",
+          "title": "Почему сумма может измениться",
+          "text": "`getChoice_points_sum` считает только записи, у которых признак rollback не установлен, и приводит каждое слагаемое к целому числу. Ручные начисления `AddLove_points` тоже входят в сумму."
+        }
+      ]
+    },
+    {
+      "id": "logbook-guide",
+      "type": "article",
+      "category": "logbook",
+      "title": "Открытия в дневнике и галерее",
+      "summary": "Как устроены списки открытий текущего прохождения, почему факты нумеруются с единицы и как проверить имя изображения.",
+      "tags": ["дневник", "галерея", "факты", "cg", "bg"],
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Команды `wnfh_logbook_*` меняют состояние текущего прохождения. Оно хранится в сюжетных переменных `wnfh_logbook_unlocked_characters`, `wnfh_logbook_unlocked_facts` и `wnfh_logbook_unlocked_gallery`: попадает в сохранения и откатывается вместе с сюжетом. В новом прохождении все три списка пусты."
+        },
+        {
+          "kind": "h",
+          "text": "Герои и факты"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "`wnfh_logbook_unlock_character(\"kat\")` открывает героя из `wnfh_character_order`: биографию, портрет и очки отношений.",
+            "`wnfh_logbook_unlock_fact(\"kat\", 1)` открывает один факт. Нумерация начинается с 1; факт сам открывает героя, если тот ещё закрыт.",
+            "Неверный тег или номер возвращают `False` и ничего не меняют; повторный вызов безопасен."
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "Галерея"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Режим `cg` (синонимы `art`, `arts`) открывает арт или CG; режим `bg` (синонимы `background`, `backgrounds`) — фон.",
+            "Имя изображения — ключ из текущей галереи, без префикса `cg ` или `bg `. Например: `d8_me_kat_boathouse_wnfh` или `ext_sky_wnfh`.",
+            "`wnfh_logbook_unlock_gallery(mode, name)` возвращает `True`, если изображение есть в галерее; иначе `False`.",
+            "`wnfh_logbook_unlock_cg`, `wnfh_logbook_unlock_art` и `wnfh_logbook_unlock_background` — короткие синонимы."
+          ]
+        },
+        {
+          "kind": "code",
+          "caption": "Примеры",
+          "code": "$ wnfh_logbook_unlock_character(\"kat\")\n$ wnfh_logbook_unlock_fact(\"kat\", 1)\n$ wnfh_logbook_unlock_cg(\"d8_me_kat_boathouse_wnfh\")\n$ wnfh_logbook_unlock_background(\"ext_sky_wnfh\")"
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Сброс галереи — сервисная операция",
+          "text": "`wnfh_logbook_reset_gallery` удаляет и ручные открытия текущего сохранения, и отметки просмотра в persistent. Без аргумента сбрасываются оба режима; с `\"cg\"` или `\"bg\"` — только выбранный. Не вызывайте его в обычной ветке сюжета."
+        }
+      ]
+    },
+    {
+      "id": "wnfh_mute",
+      "type": "function",
+      "category": "audio",
+      "title": "wnfh_mute",
+      "qualified": "wnfh_mute",
+      "kind": "python",
+      "call_name": "wnfh_mute",
+      "signature": "wnfh_mute(fade=2.5)",
+      "format": "statement",
+      "summary": "Останавливает звук и музыку во всех девяти каналах мода и очищает их очереди.",
+      "description": "Полезно перед сменой сцены, уходом в меню или для полной тишины. Затрагивает `sound`, `sound2`, `sound3`, `sound_loop`, `sound_loop2`, `sound_loop3`, `ambience`, `ambience_2` и `music`.",
+      "params": [
+        {
+          "name": "fade",
+          "type": "float",
+          "type_label": "число (секунды)",
+          "required": false,
+          "default": 2.5,
+          "default_label": "2.5",
+          "description": "Время затухания в секундах. `0` — остановить сразу.",
+          "control": "number",
+          "min": 0,
+          "step": 0.5,
+          "sample": "2.5"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_mute()",
+          "caption": "Стандартная остановка с затуханием 2,5 секунды."
+        },
+        {
+          "code": "$ wnfh_mute(fade=0.5)",
+          "caption": "Быстрое затухание."
+        }
+      ],
+      "notes": [
+        "Останавливает все перечисленные каналы, включая `ambience_2`. После сцены тишины не забудьте снова запустить нужный эмбиент или музыку.",
+        "Обычные инструкции `stop` в Ren'Py здесь не используются — функция делает это сама."
+      ],
+      "tags": ["mute", "stop", "тишина", "каналы"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_sound.rpy", "line": 11}
+    },
+    {
+      "id": "wnfh_set_volume",
+      "type": "function",
+      "category": "audio",
+      "title": "wnfh_set_volume",
+      "qualified": "wnfh_set_volume",
+      "kind": "python",
+      "call_name": "wnfh_set_volume",
+      "signature": "wnfh_set_volume(channel, value, fade=0.0)",
+      "format": "statement",
+      "summary": "Плавно меняет громкость одного аудиоканала.",
+      "description": "Устанавливает целевую громкость канала через механизм музыки Ren'Py. Значение действует до следующего изменения громкости этого канала.",
+      "params": [
+        {
+          "name": "channel",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя канала из списка допустимых.",
+          "control": "enum_string",
+          "options": ["sound", "sound2", "sound3", "sound_loop", "sound_loop2", "sound_loop3", "ambience", "ambience_2", "music"],
+          "sample": "music"
+        },
+        {
+          "name": "value",
+          "type": "float",
+          "type_label": "число 0.0–1.0",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Целевая громкость канала: 0.0 — тишина, 1.0 — полная громкость канала.",
+          "control": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "sample": "0.5"
+        },
+        {
+          "name": "fade",
+          "type": "float",
+          "type_label": "число (секунды)",
+          "required": false,
+          "default": 0.0,
+          "default_label": "0.0",
+          "description": "Через сколько секунд плавно прийти к новой громкости. `0` — сразу.",
+          "control": "number",
+          "min": 0,
+          "step": 0.1,
+          "sample": "0.0"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_volume(\"music\", 0.35, fade=1.5)",
+          "caption": "Приглушить музыку за 1,5 секунды."
+        },
+        {
+          "code": "$ wnfh_set_volume(\"sound2\", value=1.0)",
+          "caption": "Вернуть полную громкость второго звукового канала."
+        }
+      ],
+      "notes": [
+        "Функция не проверяет диапазон `value`: придерживайтесь 0.0–1.0.",
+        "Громкость канала — не то же самое, что общая громкость игры в настройках: итоговая слышимость зависит от обоих параметров."
+      ],
+      "tags": ["volume", "громкость", "fade", "music"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_sound.rpy", "line": 16}
+    },
+    {
+      "id": "wnfh_set_volume_all_channel",
+      "type": "function",
+      "category": "audio",
+      "title": "wnfh_set_volume_all_channel",
+      "qualified": "wnfh_set_volume_all_channel",
+      "kind": "python",
+      "call_name": "wnfh_set_volume_all_channel",
+      "signature": "wnfh_set_volume_all_channel(value=1.0, fade=0.0)",
+      "format": "statement",
+      "summary": "Устанавливает одну громкость всем девяти каналам мода.",
+      "description": "Проходит по тем же каналам, что и `wnfh_mute`, и вызывает для каждого `wnfh_set_volume`. Удобно для быстрого приглушения или восстановления звука.",
+      "params": [
+        {
+          "name": "value",
+          "type": "float",
+          "type_label": "число 0.0–1.0",
+          "required": false,
+          "default": 1.0,
+          "default_label": "1.0",
+          "description": "Новая громкость для всех каналов.",
+          "control": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "sample": "1.0"
+        },
+        {
+          "name": "fade",
+          "type": "float",
+          "type_label": "число (секунды)",
+          "required": false,
+          "default": 0.0,
+          "default_label": "0.0",
+          "description": "Время плавного перехода в секундах.",
+          "control": "number",
+          "min": 0,
+          "step": 0.1,
+          "sample": "0.0"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_volume_all_channel(0.4, fade=1.0)",
+          "caption": "Приглушить все каналы за секунду."
+        },
+        {
+          "code": "$ wnfh_set_volume_all_channel()",
+          "caption": "Вернуть всем каналам громкость 1.0."
+        }
+      ],
+      "notes": [
+        "Значение по умолчанию — 1.0, то есть вызов без аргументов восстанавливает полную громкость всех каналов."
+      ],
+      "tags": ["volume", "все каналы", "громкость"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_sound.rpy", "line": 20}
+    },
+    {
+      "id": "wnfh_play_random",
+      "type": "function",
+      "category": "audio",
+      "title": "wnfh_play_random",
+      "qualified": "wnfh_play_random",
+      "kind": "python",
+      "call_name": "wnfh_play_random",
+      "signature": "wnfh_play_random(list, channel=\"sound\")",
+      "format": "statement",
+      "summary": "Проигрывает случайный элемент готового списка аудиофайлов в выбранном канале.",
+      "description": "Функция выбирает один элемент через `random.choice` и сразу запускает его через Ren'Py. Отдельного «специального листа» больше не требуется: передайте список прямо в вызове или используйте существующий словарь звуков.",
+      "params": [
+        {
+          "name": "list",
+          "type": "list",
+          "type_label": "список",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Непустой список значений, которые принимает `renpy.play`: пути к аудиофайлам или элементы `wnfh_sfx_list` / `wnfh_music_list`.",
+          "control": "list_expr",
+          "sample": ["wnfh_sfx_list[\"meow1\"]", "wnfh_sfx_list[\"meow2\"]", "wnfh_sfx_list[\"meow3\"]"]
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "type_label": "строка",
+          "required": false,
+          "default": "sound",
+          "default_label": "\"sound\"",
+          "description": "Канал, в котором начнёт играть выбранный файл.",
+          "control": "enum_string",
+          "options": ["sound", "sound2", "sound3", "sound_loop", "sound_loop2", "sound_loop3", "ambience", "ambience_2", "music"],
+          "sample": "sound"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_play_random([wnfh_sfx_list[\"meow1\"], wnfh_sfx_list[\"meow2\"], wnfh_sfx_list[\"meow3\"]])",
+          "caption": "Один из трёх звуков мяуканья в канале sound."
+        },
+        {
+          "code": "$ wnfh_play_random([wnfh_sfx_list[\"mz_clap\"], wnfh_sfx_list[\"meow5\"]], channel=\"sound2\")",
+          "caption": "Случайный звук во втором звуковом канале."
+        }
+      ],
+      "notes": [
+        "Список должен быть непустым, иначе `random.choice` вызовет исключение.",
+        "Не передавайте одну строку: для последовательности символов выбор случайного символа не даст аудиофайл.",
+        "По умолчанию канал — `sound`. Для музыки или эмбиента указывайте `channel=\"music\"` или `channel=\"ambience\"` явно.",
+        "Параметр называется `list`, поэтому в именованной форме пишите именно `list=[...]`, а не `sound_list=`."
+      ],
+      "tags": ["random", "случайный звук", "wnfh_sfx_list", "play"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_sound.rpy", "line": 25}
+    },
+    {
+      "id": "wnfh_set_name",
+      "type": "function",
+      "category": "characters",
+      "title": "wnfh_set_name",
+      "qualified": "wnfh_set_name",
+      "kind": "python",
+      "call_name": "wnfh_set_name",
+      "signature": "wnfh_set_name(name, value)",
+      "format": "statement",
+      "summary": "Меняет отображаемое имя персонажа и пересобирает определения говорящих.",
+      "description": "Записывает новое имя в `wnfh_characters` и заново создаёт персонажей Ren'Py, включая варианты вроде `kat_r` и `kat_v`.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Тег персонажа из `wnfh_characters`, например `\"kat\"`, `\"dv\"` или `\"voice\"`.",
+          "control": "enum_string",
+          "options": ["kat", "un", "mi", "dv", "usw", "sl", "mt", "din", "sv", "mz", "me", "el", "sh", "uv", "cs", "voice", "gp", "zg", "sd", "mthusb"],
+          "sample": "kat"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Новое имя персонажа.",
+          "control": "string",
+          "sample": "Новенькая"
+        }
+      ],
+      "returns": "Ничего (`None`). При неверном теге возможна ошибка словаря.",
+      "examples": [
+        {
+          "code": "$ wnfh_set_name(\"kat\", \"Новенькая\")",
+          "caption": "Так Катя представляется в начале сюжета."
+        },
+        {
+          "code": "$ wnfh_set_name(\"kat\", \"Катя\")",
+          "caption": "Возвращение настоящего имени."
+        }
+      ],
+      "notes": [
+        "Тег должен существовать в `wnfh_characters`; служебные `narrator` и `th` не имеют имени в словаре и для переименования не предназначены.",
+        "Изменение действует на текущее прохождение до следующего переименования или перезапуска без сохранённого изменения словаря. В сценарии имя возвращают явным вызовом.",
+        "Функция пересобирает всех персонажей, поэтому вызывайте её в начале сцены, а не внутри текста реплики."
+      ],
+      "tags": ["имя", "переименование", "kat", "dv"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_characters.rpy", "line": 145}
+    },
+    {
+      "id": "wnfh_set_char_color",
+      "type": "function",
+      "category": "characters",
+      "title": "wnfh_set_char_color",
+      "qualified": "wnfh_set_char_color",
+      "kind": "python",
+      "call_name": "wnfh_set_char_color",
+      "signature": "wnfh_set_char_color(name, value)",
+      "format": "statement",
+      "summary": "Меняет цвет имени персонажа в диалоге и связанных элементах интерфейса.",
+      "description": "Записывает новый цвет в `wnfh_characters[tag][1]` и пересобирает определения персонажей.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Тег персонажа из `wnfh_characters`.",
+          "control": "enum_string",
+          "options": ["kat", "un", "mi", "dv", "usw", "sl", "mt", "din", "sv", "mz", "me", "el", "sh", "uv", "cs", "voice", "gp", "zg", "sd", "mthusb"],
+          "sample": "kat"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "type_label": "строка с HEX-цветом",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Цвет в формате `#RRGGBB`, например `\"#00FF00\"`.",
+          "control": "string",
+          "sample": "#00FF00"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_char_color(\"kat\", \"#00FF00\")",
+          "caption": "Сделать имя Кати зелёным."
+        },
+        {
+          "code": "$ wnfh_set_char_color(\"kat\", \"#FF97BB\")",
+          "caption": "Вернуть стартовый цвет Кати."
+        }
+      ],
+      "notes": [
+        "Цвет влияет на имя персонажа в диалогах, а также на элементы, которые читают `wnfh_characters[tag][1]`. Палитра меню и текста задаётся отдельно через `wnfh_set_time`.",
+        "Передавайте цвет строкой в кавычках. Это не имя цветовой константы Ren'Py."
+      ],
+      "tags": ["цвет", "hex", "who_color", "kat"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_characters.rpy", "line": 150}
+    },
+    {
+      "id": "wnfh_set_time",
+      "type": "function",
+      "category": "narrative",
+      "title": "wnfh_set_time",
+      "qualified": "wnfh_set_time",
+      "kind": "python",
+      "call_name": "wnfh_set_time",
+      "signature": "wnfh_set_time(time_of_day=\"day\", sprite_time=None)",
+      "format": "statement",
+      "summary": "Переключает цветовую тему меню, диалогов и спрайтов по времени суток.",
+      "description": "Меняет `wnfh_tymeofday` (интерфейс и текст) и `wnfh_spritetime` (оттенок спрайтов), затем пересобирает персонажей и парных персонажей. В большинстве сцен достаточно передать только `time_of_day`.",
+      "params": [
+        {
+          "name": "time_of_day",
+          "type": "string",
+          "type_label": "строка",
+          "required": false,
+          "default": "day",
+          "default_label": "\"day\"",
+          "description": "Тема интерфейса. Допустимые значения — ключи `wnfh_tint_color`.",
+          "control": "enum_string",
+          "options": ["day", "sunset", "night", "rain", "prologue"],
+          "sample": "day"
+        },
+        {
+          "name": "sprite_time",
+          "type": "string",
+          "type_label": "строка или не указывать",
+          "required": false,
+          "default": null,
+          "default_label": "None",
+          "description": "Отдельное время суток для оттенка спрайтов. Если не указано, берётся `time_of_day`; для `\"prologue\"` автоматически используется `\"night\"`.",
+          "control": "enum_string",
+          "options": ["day", "sunset", "night", "rain", "prologue"],
+          "sample": ""
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_time()",
+          "caption": "Дневная тема по умолчанию."
+        },
+        {
+          "code": "$ wnfh_set_time(\"sunset\")",
+          "caption": "Закат: меняются и интерфейс, и спрайты."
+        },
+        {
+          "code": "$ wnfh_set_time(\"prologue\", sprite_time=\"night\")",
+          "caption": "Явный вариант того, что функция делает для пролога сама."
+        }
+      ],
+      "notes": [
+        "Допустимы только `day`, `sunset`, `night`, `rain`, `prologue`. Не передавайте `\"prolog\"`, пустую строку или другие варианты: при перестроении персонажей возникнет ошибка.",
+        "Функция также переопределяет парных персонажей (`kat_mi`, `kat_un`, `me_dv` и др.) и обновляет курсор.",
+        "`sprite_time` нужен для нестандартных переходов; в 99% сцен его опускают."
+      ],
+      "tags": ["время суток", "тема", "sunset", "night", "prologue", "спрайты"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_characters.rpy", "line": 169}
+    },
+    {
+      "id": "wnfh_set_mode",
+      "type": "function",
+      "category": "narrative",
+      "title": "wnfh_set_mode",
+      "qualified": "wnfh_set_mode",
+      "kind": "python",
+      "call_name": "wnfh_set_mode",
+      "signature": "wnfh_set_mode(mode=adv)",
+      "format": "statement",
+      "summary": "Переключает диалог между ADV и NVL; в NVL у говорящего появляется двоеточие.",
+      "description": "Пересобирает определения персонажей с нужным типом окна. Перед этим автоматически вызывается `nvl_clear()`, поэтому накопленный NVL-текст очищается.",
+      "params": [
+        {
+          "name": "mode",
+          "type": "identifier",
+          "type_label": "идентификатор (не строка)",
+          "required": false,
+          "default": "adv",
+          "default_label": "adv",
+          "description": "Режим диалога: `adv` или `nvl`. Передавайте без кавычек.",
+          "control": "enum_raw",
+          "options": ["adv", "nvl"],
+          "sample": "nvl"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_mode(nvl)",
+          "caption": "Перейти в NVL; предыдущий NVL-текст будет очищен."
+        },
+        {
+          "code": "$ wnfh_set_mode()",
+          "caption": "Вернуться в ADV."
+        }
+      ],
+      "notes": [
+        "Строки `\"adv\"` и `\"nvl\"` не подходят: это не строковые значения.",
+        "В коде нет проверки режима. Передавайте только идентификаторы `adv` или `nvl`.",
+        "Каждый вызов очищает NVL-окно; отдельный `$ nvl_clear()` перед сменой режима обычно не нужен."
+      ],
+      "tags": ["adv", "nvl", "режим", "диалог", "nvl_clear"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_characters.rpy", "line": 185}
+    },
+    {
+      "id": "nvl_clear",
+      "type": "function",
+      "category": "narrative",
+      "title": "nvl_clear",
+      "qualified": "nvl_clear",
+      "kind": "renpy",
+      "call_name": "nvl_clear",
+      "signature": "nvl_clear()",
+      "format": "statement",
+      "summary": "Очищает накопленный текст на NVL-экране.",
+      "description": "Встроенная функция Ren'Py, а не функция мода. Используется, когда нужно очистить NVL-окно, не меняя режим диалога.",
+      "params": [],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ nvl_clear()",
+          "caption": "Очистить NVL-окно."
+        }
+      ],
+      "notes": [
+        "`wnfh_set_mode` уже вызывает её автоматически, поэтому перед сменой режима отдельный вызов обычно не нужен.",
+        "Наличие `$` и скобок обязательно, как и для остальных Python-вызовов."
+      ],
+      "tags": ["nvl", "очистка", "renpy"],
+      "source": {"path": "Ren'Py API", "line": null}
+    },
+    {
+      "id": "wnfh_set_slot_data",
+      "type": "function",
+      "category": "narrative",
+      "title": "wnfh_set_slot_data",
+      "qualified": "wnfh_set_slot_data",
+      "kind": "python",
+      "call_name": "wnfh_set_slot_data",
+      "signature": "wnfh_set_slot_data(chapter, game_date, scene)",
+      "format": "statement",
+      "summary": "Обновляет заголовок слота сохранения: главу, дату по сюжету и название сцены.",
+      "description": "Сохраняет три поля в `wnfh_slot_data` для текущего заголовка сохранения и дополнительно передаёт название сцены в схему прохождения, если она доступна.",
+      "params": [
+        {
+          "name": "chapter",
+          "type": "int",
+          "type_label": "целое число",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Номер главы: `0` — «Пролог», `1`–`5` — «Глава I»–«Глава V». В текущем сценарии используются 0, 1 и 2.",
+          "control": "int",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "sample": "1"
+        },
+        {
+          "name": "game_date",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Дата по сюжету в формате `ДД-ММ-ГГГГ`, например `\"24-07-1989\"`. Месяц при показе превращается в родительный падеж.",
+          "control": "string",
+          "sample": "24-07-1989"
+        },
+        {
+          "name": "scene",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Название сцены. При длине 45 символов и больше в меню сохранений используется шрифт 20 вместо стандартного.",
+          "control": "string",
+          "sample": "Утро"
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_set_slot_data(0, \"05-06-2023\", \"Утренние сборы\")",
+          "caption": "Пролог."
+        },
+        {
+          "code": "$ wnfh_set_slot_data(chapter=1, game_date=\"24-07-1989\", scene=\"Утро\")",
+          "caption": "Первая глава."
+        },
+        {
+          "code": "$ wnfh_set_slot_data(2, \"26-07-1989\", \"Утро у Мику\")",
+          "caption": "Вторая глава."
+        }
+      ],
+      "notes": [
+        "Старый черновик указывал главы 1–5, но код и сценарии используют `0` для пролога. Актуальный диапазон — 0–5.",
+        "Функция не проверяет диапазон и формат: значение вне таблицы глав отобразится пустой главой, а дата без двух дефисов может сломать разбор заголовка.",
+        "Порог уменьшения шрифта — `>= 45` символов, а не строго больше 45."
+      ],
+      "tags": ["сохранения", "слот", "глава", "дата", "сцена"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_saves.rpy", "line": 43}
+    },
+    {
+      "id": "wnfh_time_skip",
+      "type": "function",
+      "category": "screens",
+      "title": "wnfh_time_skip",
+      "qualified": "wnfh_time_skip",
+      "kind": "screen",
+      "call_name": "wnfh_time_skip",
+      "signature": "call screen wnfh_time_skip(ts, ts_size=30, ts_transition=dissolve, ts_text_spd=False, ts_timer=5)",
+      "format": "screen",
+      "summary": "Показывает чёрный экран-заставку с текстом и автоматически закрывает его через таймер.",
+      "description": "Это экран Ren'Py, а не Python-функция: вызывается через `call screen` без `$`. Управление возвращается после срабатывания таймера. Стиль текста берётся из текущей темы суток.",
+      "params": [
+        {
+          "name": "ts",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Текст на экране.",
+          "control": "string",
+          "sample": "Прошло пять лет"
+        },
+        {
+          "name": "ts_size",
+          "type": "number",
+          "type_label": "число",
+          "required": false,
+          "default": 30,
+          "default_label": "30",
+          "description": "Размер шрифта.",
+          "control": "number",
+          "min": 1,
+          "step": 1,
+          "sample": "30"
+        },
+        {
+          "name": "ts_transition",
+          "type": "identifier",
+          "type_label": "переход (не строка)",
+          "required": false,
+          "default": "dissolve",
+          "default_label": "dissolve",
+          "description": "Переход, которым закрывается экран. Передавайте переменную или объект перехода без кавычек.",
+          "control": "transition",
+          "options": ["dissolve", "dissolve2", "santa_barbara_in_dissolve", "santa_barbara_in_dissolve2", "santa_barbara_in_blure_dissolve"],
+          "sample": "dissolve"
+        },
+        {
+          "name": "ts_text_spd",
+          "type": "number_or_false",
+          "type_label": "число или False",
+          "required": false,
+          "default": false,
+          "default_label": "False",
+          "description": "Скорость печати в символах в секунду. `False` — текст появляется сразу; целое число, например `25`, — печатается посимвольно.",
+          "control": "spd_number",
+          "sample": "False"
+        },
+        {
+          "name": "ts_timer",
+          "type": "number",
+          "type_label": "число (секунды)",
+          "required": false,
+          "default": 5,
+          "default_label": "5",
+          "description": "Через сколько секунд экран закроется и вернёт управление.",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "sample": "5"
+        }
+      ],
+      "returns": "Управление возвращается после таймера: экран выполняет `Return()`.",
+      "examples": [
+        {
+          "code": "call screen wnfh_time_skip(\"Прошло пять лет\")",
+          "caption": "Только обязательный текст; остальное — по умолчанию."
+        },
+        {
+          "code": "call screen wnfh_time_skip(\"Прошло пять лет\", 100, santa_barbara_in_dissolve, 25, 3) with dissolve2",
+          "caption": "Все параметры позиционно и переход появления экрана."
+        },
+        {
+          "code": "call screen wnfh_time_skip(\n    \"После завтрака\",\n    ts_transition=santa_barbara_in_dissolve,\n    ts_text_spd=25,\n    ts_timer=3\n) with dissolve2",
+          "caption": "По имени: пропущены ненужные значения по умолчанию."
+        }
+      ],
+      "notes": [
+        "Первый аргумент обязателен и должен быть строкой в кавычках.",
+        "Не ставьте `$` перед `call screen`.",
+        "Пропуская параметр в середине, пишите остальные по имени; позиционно аргументы идут строго по порядку.",
+        "`ts_transition` — это переход, которым скрывается экран; его имя пишется без кавычек. `with dissolve2` в конце — отдельный переход появления всего экрана.",
+        "Список доступных переходов лежит в `scripts/config/wnfh_transitions.rpy`; там генерируются имена вида `<название>_dissolve`, `<название>_dissolve2` и другие."
+      ],
+      "tags": ["таймскип", "экран", "screen", "переход", "dissolve"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_time_skip.rpy", "line": 1}
+    },
+    {
+      "id": "wnfh_Data.get_achievement",
+      "type": "function",
+      "category": "achievements",
+      "title": "wnfh_Data.get_achievement",
+      "qualified": "wnfh_Data.get_achievement",
+      "kind": "python",
+      "call_name": "wnfh_Data.get_achievement",
+      "signature": "wnfh_Data.get_achievement(name)",
+      "format": "statement",
+      "summary": "Выдаёт достижение, показывает уведомление и сохраняет отметку в JSON.",
+      "description": "Если достижение ещё не получено, вызывается экран `wnfh_get_achievement`, а в файле достижений устанавливается «Получено»: True. Повторный вызов только пишет значение в отладочный вывод и не показывает уведомление снова.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Ключ достижения из `wnfh_ach_list`.",
+          "control": "enum_string",
+          "options": ["seledka", "handass", "post", "bkrr", "apple", "shaokahn", "payday", "spirt", "alarm", "zaebist"],
+          "sample": "seledka"
+        }
+      ],
+      "returns": "Ничего (`None`). Неизвестный ключ приводит к ошибке `KeyError`.",
+      "examples": [
+        {
+          "code": "$ wnfh_Data.get_achievement(\"seledka\")",
+          "caption": "Достижение «Теперь ты — Селёдка»."
+        },
+        {
+          "code": "$ wnfh_Data.get_achievement(\"post\")",
+          "caption": "Достижение «Груз доставлен»."
+        }
+      ],
+      "notes": [
+        "Источник ключей — `wnfh_ach_list` в `scripts/config/wnfh_lists.rpy`. В `wnfh_gui[\"achievements\"]` лежат пути к иконкам, а не список достижений.",
+        "Сейчас в списке 10 достижений: seledka, handass, post, bkrr, apple, shaokahn, payday, spirt, alarm, zaebist. Часть из них помечена в исходнике как «ещё не в игре».",
+        "В основном сценарии используется именно объект `wnfh_Data`."
+      ],
+      "tags": ["достижения", "achievement", "seledka", "post"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 122}
+    },
+    {
+      "id": "wnfh_Data.achievements_clear",
+      "type": "function",
+      "category": "achievements",
+      "title": "wnfh_Data.achievements_clear",
+      "qualified": "wnfh_Data.achievements_clear",
+      "kind": "python",
+      "call_name": "wnfh_Data.achievements_clear",
+      "signature": "wnfh_Data.achievements_clear()",
+      "format": "statement",
+      "summary": "Сбрасывает прогресс всех достижений в JSON: все отметки «Получено» становятся False.",
+      "description": "Сервисная операция: заново формирует записи по `wnfh_ach_list` и записывает файл достижений. Уже показанные уведомления не отменяются.",
+      "params": [],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_Data.achievements_clear()",
+          "caption": "Сбросить прогресс достижений."
+        }
+      ],
+      "notes": [
+        "Сбрасываются все достижения мода в текущем профиле игры, а не только последнее.",
+        "В текущем сюжете сброс уже используется в `day_7/wnfh_day_7_morning.rpy`. Учитывайте это при проверке прогресса и не добавляйте вызов случайно."
+      ],
+      "tags": ["достижения", "сброс", "achievements_clear"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 130}
+    },
+    {
+      "id": "wnfh_Data.FlagSet",
+      "type": "function",
+      "category": "flags",
+      "title": "wnfh_Data.FlagSet",
+      "qualified": "wnfh_Data.FlagSet",
+      "kind": "python",
+      "call_name": "wnfh_Data.FlagSet",
+      "signature": "wnfh_Data.FlagSet(key, value=True, initiator=None)",
+      "format": "statement",
+      "summary": "Записывает флаг в базу прохождения, JSON и (для основной базы) в схему.",
+      "description": "Создаёт или перезаписывает запись `{type: 'flag', value, initiator}` и сохраняет её в локальное хранилище текущего прохождения и JSON. В основной базе дополнительно сообщает схеме о новом узле.",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя флага. Приводится к строке; используйте понятные уникальные имена вроде `\"d8_zavtrak_s_lenoy\"`.",
+          "control": "string",
+          "sample": "d8_zavtrak_s_lenoy"
+        },
+        {
+          "name": "value",
+          "type": "flag_value",
+          "type_label": "True / False / строка",
+          "required": false,
+          "default": true,
+          "default_label": "True",
+          "description": "Значение флага. Чаще всего `True` или `False`; сценарии также используют строки, например `\"miku\"` или `\"dv_oblila\"`.",
+          "control": "flag_value",
+          "sample": "d8_begunok"
+        },
+        {
+          "name": "initiator",
+          "type": "string",
+          "type_label": "строка или не указывать",
+          "required": false,
+          "default": null,
+          "default_label": "None",
+          "description": "Кто инициировал флаг (например, название выбора). Нужен для отладки и схемы; вручную обычно не указывается.",
+          "control": "text_opt",
+          "sample": ""
+        }
+      ],
+      "returns": "Всегда `True` — это не результат сравнения и не значение флага.",
+      "examples": [
+        {
+          "code": "$ wnfh_Data.FlagSet(\"d8_zavtrak_s_lenoy\")",
+          "caption": "Установить флаг со значением True по умолчанию."
+        },
+        {
+          "code": "$ wnfh_Data.FlagSet(\"d8_begunok\", \"miku\")",
+          "caption": "Строковое значение флага — так тоже можно."
+        },
+        {
+          "code": "$ wnfh_Data.FlagSet(\"d8_zavtrak_s_lenoy\", False)",
+          "caption": "Явно снять флаг."
+        }
+      ],
+      "notes": [
+        "Не пишите `$ wnfh_Data.FlagSet(\"flag\") == True`: вызов выполнится, но сравнение его результата с True бессмысленно. Для установки оставьте только вызов, для проверки используйте `FlagGet`.",
+        "Значение сохраняется как есть. В текущем сценарии строковые значения используются, например, для `d8_begunok`.",
+        "Инициатор влияет на запись и отображение в схеме, но не меняет логику проверки флага."
+      ],
+      "tags": ["флаги", "FlagSet", "flag", "словарь"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 185}
+    },
+    {
+      "id": "wnfh_Data.FlagGet",
+      "type": "function",
+      "category": "flags",
+      "title": "wnfh_Data.FlagGet",
+      "qualified": "wnfh_Data.FlagGet",
+      "kind": "python",
+      "call_name": "wnfh_Data.FlagGet",
+      "signature": "wnfh_Data.FlagGet(key)",
+      "format": "expression",
+      "summary": "Возвращает значение флага из текущего прохождения.",
+      "description": "Читает поле `value` записи флага. Если флаг не установлен, функция показывает служебное сообщение и возвращает `None`.",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя флага.",
+          "control": "string",
+          "sample": "d8_zavtrak_s_lenoy"
+        }
+      ],
+      "returns": "Значение, сохранённое в поле `value` (`True`, `False`, строка и т. д.). Если записи нет — `None`.",
+      "examples": [
+        {
+          "code": "if wnfh_Data.FlagGet(\"d8_zavtrak_s_lenoy\"):\n    pass",
+          "caption": "Проверка истинности флага в условии."
+        },
+        {
+          "code": "if wnfh_Data.FlagGet(\"d8_begunok\") == \"miku\":\n    pass",
+          "caption": "Сравнение строкового значения."
+        },
+        {
+          "code": "$ wnfh_Data.FlagGet(\"d8_zavtrak_s_lenoy\")",
+          "caption": "Отдельный вызов для отладки (результат не используется)."
+        }
+      ],
+      "notes": [
+        "В условии `$` не ставится.",
+        "Отсутствующий флаг не вызывает исключение, а возвращает `None`; условие `if FlagGet(\"нет_такого\")` будет ложным. Проверяйте точное имя.",
+        "Если флаг хранит строку, сравнивайте с ожидаемой строкой, а не только проверяйте истинность."
+      ],
+      "tags": ["флаги", "FlagGet", "проверка", "bool"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 209}
+    },
+    {
+      "id": "wnfh_Data.getChoice_result_number",
+      "type": "function",
+      "category": "choices",
+      "title": "wnfh_Data.getChoice_result_number",
+      "qualified": "wnfh_Data.getChoice_result_number",
+      "kind": "python",
+      "call_name": "wnfh_Data.getChoice_result_number",
+      "signature": "wnfh_Data.getChoice_result_number(key)",
+      "format": "expression",
+      "summary": "Возвращает номер выбранного варианта в выборе. Нумерация начинается с 1.",
+      "description": "Читает запись выбора из базы текущего прохождения. При выборе через `wnfh_choice` сохраняется индекс варианта + 1, поэтому первый вариант — 1, второй — 2 и т. д.",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "ID выбора из метаданных `wnfh_choice`, например `\"d8_choice_n10\"`. Не заголовок и не текст ответа.",
+          "control": "string",
+          "sample": "d8_choice_n10"
+        }
+      ],
+      "returns": "Целое число — номер выбранного варианта. Если выбор ещё не записан или ID неверен, показывает служебное сообщение и возвращает `None`.",
+      "examples": [
+        {
+          "code": "if wnfh_Data.getChoice_result_number(\"d8_choice_n10\") == 2:\n    pass",
+          "caption": "Второй вариант выбора."
+        },
+        {
+          "code": "$ wnfh_Data.getChoice_result_number(\"d8_choice_n10\")",
+          "caption": "Отдельный вызов для отладки."
+        }
+      ],
+      "notes": [
+        "Нумерация с 1, а не с 0.",
+        "Проверять можно только уже сделанный выбор; имя должно совпадать с ID, а не с заголовком.",
+        "Пример из старого черновика «1d_3» в текущем сценарии не встречается; актуальные ID начинаются с `d7_`, `d8_`, `d10_`, `d12_` и т. п."
+      ],
+      "tags": ["выбор", "choice", "номер", "if"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 243}
+    },
+    {
+      "id": "wnfh_Data.getChoice_result_text",
+      "type": "function",
+      "category": "choices",
+      "title": "wnfh_Data.getChoice_result_text",
+      "qualified": "wnfh_Data.getChoice_result_text",
+      "kind": "python",
+      "call_name": "wnfh_Data.getChoice_result_text",
+      "signature": "wnfh_Data.getChoice_result_text(key)",
+      "format": "expression",
+      "summary": "Возвращает текст выбранного варианта.",
+      "description": "Читает поле «Текст выбора» из записи выбора текущего прохождения.",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "ID выбора из метаданных `wnfh_choice`.",
+          "control": "string",
+          "sample": "d8_choice_n10"
+        }
+      ],
+      "returns": "Строка с текстом выбранного ответа или `None` при отсутствии записи (с выводом служебного сообщения).",
+      "examples": [
+        {
+          "code": "if wnfh_Data.getChoice_result_text(\"d8_choice_n10\") == \"Да, почему бы и нет\":\n    pass",
+          "caption": "Сравнение со строкой выбранного ответа."
+        }
+      ],
+      "notes": [
+        "Метод не входил в исходный черновик и добавлен в справочник по текущему коду.",
+        "Текст варианта может содержать разметку Ren'Py; сравнивайте с ним осторожно."
+      ],
+      "tags": ["выбор", "текст", "getChoice_result_text"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 268}
+    },
+    {
+      "id": "wnfh_Data.getChoice_text",
+      "type": "function",
+      "category": "choices",
+      "title": "wnfh_Data.getChoice_text",
+      "qualified": "wnfh_Data.getChoice_text",
+      "kind": "python",
+      "call_name": "wnfh_Data.getChoice_text",
+      "signature": "wnfh_Data.getChoice_text(key)",
+      "format": "expression",
+      "summary": "Возвращает заголовок выбора из его метаданных.",
+      "description": "Читает поле «Название выбора» из записи выбора текущего прохождения.",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "ID выбора из метаданных `wnfh_choice`.",
+          "control": "string",
+          "sample": "d8_choice_n10"
+        }
+      ],
+      "returns": "Строка с заголовком выбора или `None` при отсутствии записи.",
+      "examples": [
+        {
+          "code": "$ wnfh_Data.getChoice_text(\"d8_choice_n10\")",
+          "caption": "Заголовок выбора."
+        }
+      ],
+      "notes": [
+        "Метод не входил в исходный черновик и добавлен в справочник по текущему коду.",
+        "Для ветвления по нажатому варианту нужен `getChoice_result_number`, а не заголовок."
+      ],
+      "tags": ["выбор", "заголовок", "getChoice_text"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 289}
+    },
+    {
+      "id": "wnfh_Data.getChoice_points_sum",
+      "type": "function",
+      "category": "choices",
+      "title": "wnfh_Data.getChoice_points_sum",
+      "qualified": "wnfh_Data.getChoice_points_sum",
+      "kind": "python",
+      "call_name": "wnfh_Data.getChoice_points_sum",
+      "signature": "wnfh_Data.getChoice_points_sum(person)",
+      "format": "expression",
+      "summary": "Считает сумму очков отношений (ЛП) персонажа по всем записям текущего прохождения.",
+      "description": "Суммирует поле `Влияние на персонажей[person]` по всем записям, которые не помечены rollback. В сумму входят и очки из выборов, и ручные начисления `AddLove_points`. Каждое слагаемое приводится к целому числу.",
+      "params": [
+        {
+          "name": "person",
+          "type": "string",
+          "type_label": "строка (тег)",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Тег персонажа. Для героев дневника: kat, un, mi, dv, usw, sl, mt, din, sv, mz. Подходят и другие теги из `wnfh_characters`.",
+          "control": "enum_string",
+          "options": ["kat", "un", "mi", "dv", "usw", "sl", "mt", "din", "sv", "mz", "me", "el", "sh", "uv", "cs", "gp", "zg", "sd", "mthusb"],
+          "sample": "kat"
+        }
+      ],
+      "returns": "Целое число; 0, если записей с этим тегом пока нет. Несуществующий тег не вызывает ошибку.",
+      "examples": [
+        {
+          "code": "if wnfh_Data.getChoice_points_sum(\"kat\") >= 3:\n    pass",
+          "caption": "Пороговая проверка отношений с Катей."
+        },
+        {
+          "code": "$ wnfh_Data.getChoice_points_sum(\"kat\")",
+          "caption": "Отдельный вызов для отладки."
+        }
+      ],
+      "notes": [
+        "В условии `$` не нужен.",
+        "Сумма берётся из базы текущего прохождения; после перемотки или загрузки ориентируйтесь на текущее сохранение.",
+        "Для интерфейса дневника эта же функция используется автоматически."
+      ],
+      "tags": ["лавпоинты", "ЛП", "отношения", "kat", "сумма"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 387}
+    },
+    {
+      "id": "wnfh_Data.AddLove_points",
+      "type": "function",
+      "category": "choices",
+      "title": "wnfh_Data.AddLove_points",
+      "qualified": "wnfh_Data.AddLove_points",
+      "kind": "python",
+      "call_name": "wnfh_Data.AddLove_points",
+      "signature": "wnfh_Data.AddLove_points(lovepoints)",
+      "format": "statement",
+      "summary": "Вручную начисляет или списывает очки отношений нескольким персонажам.",
+      "description": "Принимает словарь «тег: число». Записывает новую запись типа PointsSet в базу, JSON и схему; ключ записи генерируется автоматически. Значения могут быть отрицательными.",
+      "params": [
+        {
+          "name": "lovepoints",
+          "type": "dict",
+          "type_label": "словарь",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Словарь `{тег: очки}`. Ключи — теги персонажей, значения — числа (обычно целые). Например: `{\"kat\": 1, \"un\": 2}`.",
+          "control": "dict_points",
+          "sample": [{"key": "kat", "value": "1"}]
+        }
+      ],
+      "returns": "Ничего (`None`).",
+      "examples": [
+        {
+          "code": "$ wnfh_Data.AddLove_points({\"kat\": 1})",
+          "caption": "Добавить одно очко Кате."
+        },
+        {
+          "code": "$ wnfh_Data.AddLove_points({\"kat\": 1, \"un\": 2})",
+          "caption": "Несколько персонажей в одном словаре."
+        },
+        {
+          "code": "$ wnfh_Data.AddLove_points({\"dv\": -1})",
+          "caption": "Списать очко: используется отрицательное число."
+        }
+      ],
+      "notes": [
+        "Используйте фигурные скобки, двоеточие между ключом и значением и запятые между парами.",
+        "Теги пишите в кавычках, числа — без кавычек.",
+        "Функция добавляет очки к текущему итогу; повторный вызов добавит их ещё раз. Проверка на дубликат тега в словаре — на вашей стороне."
+      ],
+      "tags": ["лавпоинты", "ЛП", "AddLove_points", "словарь", "начисление"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/config/wnfh_data_base.rpy", "line": 408}
+    },
+    {
+      "id": "wnfh_logbook_unlock_character",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_character",
+      "qualified": "wnfh_logbook_unlock_character",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_character",
+      "signature": "wnfh_logbook_unlock_character(character)",
+      "format": "statement",
+      "summary": "Открывает героя в дневнике: базовое описание, портрет и очки отношений.",
+      "description": "Добавляет тег в список открытых героев текущего прохождения. Закрытые герои отображаются как «???»; команда снимает эту блокировку. Повторный вызов безопасен.",
+      "params": [
+        {
+          "name": "character",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Тег героя из `wnfh_character_order`.",
+          "control": "enum_string",
+          "options": ["kat", "un", "mi", "dv", "usw", "sl", "mt", "din", "sv", "mz"],
+          "sample": "kat"
+        }
+      ],
+      "returns": "`True` — тег принят (в том числе если герой уже открыт); `False` — тега нет в списке героев дневника.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_character(\"kat\")",
+          "caption": "Открыть Катю в дневнике."
+        }
+      ],
+      "notes": [
+        "Команда меняет состояние текущего прохождения: оно сохраняется в сейвах и откатывается вместе с сюжетом.",
+        "В текущем сюжете Катя открывается перед первым появлением в трёх ветках встречи на седьмой день.",
+        "Служебные персонажи вне `wnfh_character_order` этой командой не открываются."
+      ],
+      "tags": ["дневник", "герой", "открытие", "kat", "logbook"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 144}
+    },
+    {
+      "id": "wnfh_logbook_unlock_fact",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_fact",
+      "qualified": "wnfh_logbook_unlock_fact",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_fact",
+      "signature": "wnfh_logbook_unlock_fact(character, fact_number)",
+      "format": "statement",
+      "summary": "Открывает один факт о герое в дневнике.",
+      "description": "Добавляет ключ «тег:номер» в список открытых фактов. При необходимости автоматически открывает самого героя. Нумерация фактов начинается с единицы.",
+      "params": [
+        {
+          "name": "character",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Тег героя из `wnfh_character_order`.",
+          "control": "enum_string",
+          "options": ["kat", "un", "mi", "dv", "usw", "sl", "mt", "din", "sv", "mz"],
+          "sample": "kat"
+        },
+        {
+          "name": "fact_number",
+          "type": "int",
+          "type_label": "целое число",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Номер факта начиная с 1. Сейчас у героев от 3 до 7 фактов; точный список — в `wnfh_logbook_characters_info`.",
+          "control": "int",
+          "min": 1,
+          "step": 1,
+          "sample": "1"
+        }
+      ],
+      "returns": "`True` — факт открыт; `False` — неверный тег, номер не число или номер вне диапазона. Повторный вызов безопасен.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_fact(\"kat\", 1)",
+          "caption": "Открыть первый факт о Кате."
+        }
+      ],
+      "notes": [
+        "Первый факт имеет номер 1, а не 0.",
+        "Неверный вызов ничего не меняет и не открывает героя.",
+        "Число фактов у героя можно увеличить в `wnfh_logbook_characters_info`; после этого команда для нового номера заработает."
+      ],
+      "tags": ["дневник", "факт", "открытие", "kat", "logbook"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 152}
+    },
+    {
+      "id": "wnfh_logbook_unlock_gallery",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_gallery",
+      "qualified": "wnfh_logbook_unlock_gallery",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_gallery",
+      "signature": "wnfh_logbook_unlock_gallery(mode, name)",
+      "format": "statement",
+      "summary": "Открывает конкретное изображение в галерее дневника.",
+      "description": "Проверяет, что режим допустим, а изображение есть в текущей галерее, и добавляет ключ в список открытых изображений текущего прохождения.",
+      "params": [
+        {
+          "name": "mode",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Режим галереи: `cg` (синонимы `art`, `arts`) или `bg` (синонимы `background`, `backgrounds`).",
+          "control": "enum_string",
+          "options": ["cg", "bg", "art", "background"],
+          "sample": "cg"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя изображения в галерее, без префикса `cg ` или `bg `.",
+          "control": "string",
+          "sample": "d8_me_kat_boathouse_wnfh"
+        }
+      ],
+      "returns": "`True` — изображение найдено и открыто (в том числе если уже было открыто); `False` — неизвестный режим или имени нет в галерее.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_gallery(\"cg\", \"d8_me_kat_boathouse_wnfh\")",
+          "caption": "Открыть арт."
+        },
+        {
+          "code": "$ wnfh_logbook_unlock_gallery(\"bg\", \"int_dining_hall_day_vedro_wnfh\")",
+          "caption": "Открыть фон."
+        }
+      ],
+      "notes": [
+        "Список изображений строится в `scripts/gui/wnfh_gallery_menu.rpy`; если имени там нет, команда вернёт `False`.",
+        "Для CG и фонов есть короткие синонимы: `wnfh_logbook_unlock_cg`, `wnfh_logbook_unlock_art`, `wnfh_logbook_unlock_background`."
+      ],
+      "tags": ["дневник", "галерея", "cg", "bg", "открытие"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 197}
+    },
+    {
+      "id": "wnfh_logbook_unlock_cg",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_cg",
+      "qualified": "wnfh_logbook_unlock_cg",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_cg",
+      "signature": "wnfh_logbook_unlock_cg(name)",
+      "format": "statement",
+      "summary": "Короткий синоним для открытия CG или арта в галерее.",
+      "description": "Вызывает `wnfh_logbook_unlock_gallery(\"cg\", name)`. Полностью равнозначен `wnfh_logbook_unlock_art`.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя изображения в галерее CG, без префикса `cg `.",
+          "control": "string",
+          "sample": "d8_me_kat_boathouse_wnfh"
+        }
+      ],
+      "returns": "`True`, если CG найден и открыт; иначе `False`.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_cg(\"d8_me_kat_boathouse_wnfh\")",
+          "caption": "Открыть CG."
+        }
+      ],
+      "notes": [
+        "Синонимы `wnfh_logbook_unlock_art` и `wnfh_logbook_unlock_cg` делают одно и то же; выбирайте один вариант в пределах файла."
+      ],
+      "tags": ["дневник", "галерея", "cg", "синоним"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 218}
+    },
+    {
+      "id": "wnfh_logbook_unlock_art",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_art",
+      "qualified": "wnfh_logbook_unlock_art",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_art",
+      "signature": "wnfh_logbook_unlock_art(name)",
+      "format": "statement",
+      "summary": "Короткий синоним для открытия арта или CG в галерее.",
+      "description": "Вызывает `wnfh_logbook_unlock_gallery(\"cg\", name)`. Полностью равнозначен `wnfh_logbook_unlock_cg`.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя изображения в галерее CG, без префикса `cg `.",
+          "control": "string",
+          "sample": "d8_me_kat_boathouse_wnfh"
+        }
+      ],
+      "returns": "`True`, если арт найден и открыт; иначе `False`.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_art(\"d8_me_kat_boathouse_wnfh\")",
+          "caption": "Открыть арт в галерее."
+        }
+      ],
+      "notes": [
+        "Синонимы `wnfh_logbook_unlock_art` и `wnfh_logbook_unlock_cg` делают одно и то же; выбирайте один вариант в пределах файла."
+      ],
+      "tags": ["дневник", "галерея", "арт", "cg", "синоним"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 214}
+    },
+    {
+      "id": "wnfh_logbook_unlock_background",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_unlock_background",
+      "qualified": "wnfh_logbook_unlock_background",
+      "kind": "python",
+      "call_name": "wnfh_logbook_unlock_background",
+      "signature": "wnfh_logbook_unlock_background(name)",
+      "format": "statement",
+      "summary": "Открывает фон в галерее дневника.",
+      "description": "Вызывает `wnfh_logbook_unlock_gallery(\"bg\", name)`.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "type_label": "строка",
+          "required": true,
+          "default": null,
+          "default_label": "обязательно",
+          "description": "Имя фона в галерее, без префикса `bg `.",
+          "control": "string",
+          "sample": "ext_sky_wnfh"
+        }
+      ],
+      "returns": "`True`, если фон найден и открыт; иначе `False`.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_unlock_background(\"ext_sky_wnfh\")",
+          "caption": "Открыть фон «Небо»."
+        }
+      ],
+      "notes": [
+        "Имя должно совпадать с именем изображения в галерее; префикс `bg ` не добавляйте."
+      ],
+      "tags": ["дневник", "галерея", "bg", "фон", "синоним"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 222}
+    },
+    {
+      "id": "wnfh_logbook_reset_gallery",
+      "type": "function",
+      "category": "logbook",
+      "title": "wnfh_logbook_reset_gallery",
+      "qualified": "wnfh_logbook_reset_gallery",
+      "kind": "python",
+      "call_name": "wnfh_logbook_reset_gallery",
+      "signature": "wnfh_logbook_reset_gallery(mode=None)",
+      "format": "statement",
+      "summary": "Сбрасывает открытые изображения галереи: и ручные открытия, и отметки просмотра.",
+      "description": "Сервисная операция для отладки или сброса прогресса галереи. Удаляет ключи из списка открытий текущего сохранения и отметки `(mode, name)` из `persistent._seen_images`.",
+      "params": [
+        {
+          "name": "mode",
+          "type": "string",
+          "type_label": "строка или не указывать",
+          "required": false,
+          "default": null,
+          "default_label": "None",
+          "description": "`\"cg\"` — только арты, `\"bg\"` — только фоны. Если параметр не указан, очищаются оба режима. Принимаются также синонимы `art`/`background`, но канонические значения — `cg` и `bg`.",
+          "control": "enum_string",
+          "options": ["cg", "bg"],
+          "sample": ""
+        }
+      ],
+      "returns": "`True`, если что-то было удалено; `False`, если удалять было нечего или режим неизвестен.",
+      "examples": [
+        {
+          "code": "$ wnfh_logbook_reset_gallery()",
+          "caption": "Сбросить галерею полностью."
+        },
+        {
+          "code": "$ wnfh_logbook_reset_gallery(\"cg\")",
+          "caption": "Сбросить только CG."
+        }
+      ],
+      "notes": [
+        "Удаляет и открытия текущего сохранения, и просмотренные изображения в persistent; это необратимо без загрузки старого сохранения.",
+        "Не вызывайте в обычной ветке сюжета: команда предназначена для отладки и сброса."
+      ],
+      "tags": ["дневник", "галерея", "сброс", "persistent"],
+      "source": {"path": "Мы не отсюда/wnfh/scripts/gui/wnfh_logbook.rpy", "line": 245}
+    }
+  ]
+}

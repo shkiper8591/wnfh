@@ -18,6 +18,9 @@ init -997 python:
     wnfh_scheme_builtin_dict = wnfh_scheme_builtins.dict
     wnfh_scheme_builtin_list = wnfh_scheme_builtins.list
     wnfh_scheme_builtin_tuple = wnfh_scheme_builtins.tuple
+    wnfh_scheme_builtin_min = wnfh_scheme_builtins.min
+    wnfh_scheme_builtin_max = wnfh_scheme_builtins.max
+    wnfh_scheme_builtin_sum = wnfh_scheme_builtins.sum
 
     # ------------------------------------------------------------------
     # Хранилище
@@ -289,9 +292,13 @@ init -997 python:
 
         static_nodes = catalog.get("nodes", {})
         static_edges = catalog.get("edges", {})
+        authoritative_edges = bool(catalog.get("authoritative_edges"))
+        ignore_orphan_nodes = bool(catalog.get("ignore_orphan_nodes"))
         merged_nodes = {}
         max_order = 0
         for node_id, node in static_nodes.items():
+            if node.get("hidden"):
+                continue
             merged_nodes[node_id] = node
             try:
                 order = int(node.get("order", 0))
@@ -303,11 +310,18 @@ init -997 python:
         orphan_order = max_order
         for node_id, node in discovered.get("nodes", {}).items():
             if node_id in static_nodes:
+                if static_nodes[node_id].get("hidden"):
+                    continue
                 merged_node = dict(node)
                 merged_node["order"] = static_nodes[node_id].get("order", node.get("order", 0))
                 merged_node["branching"] = static_nodes[node_id].get("branching", True)
                 merged_nodes[node_id] = merged_node
             else:
+                if ignore_orphan_nodes:
+                    # Запечённая схема — источник истины по составу узлов.
+                    # Узлы, которых в ней уже нет, могли остаться только в
+                    # старых сохранениях; не даём им ломать готовую раскладку.
+                    continue
                 merged_node = dict(node)
                 orphan_order += 1
                 merged_node["order"] = orphan_order
@@ -318,6 +332,16 @@ init -997 python:
         for edge_id, edge in static_edges.items():
             merged_edges[edge_id] = edge
         for edge_id, edge in discovered.get("edges", {}).items():
+            if authoritative_edges:
+                source_id = edge.get("from")
+                target_id = edge.get("to")
+                if source_id in static_nodes and target_id in static_nodes:
+                    # В запечённой схеме набор стрелок уже итоговый:
+                    # удалённые вручную стрелки не должны возвращаться
+                    # из сохранённого прогресса.
+                    continue
+                if ignore_orphan_nodes:
+                    continue
             merged_edges[edge_id] = edge
 
         return {
@@ -1090,7 +1114,7 @@ init -997 python:
                 if start_base is None:
                     start_base = source["y"] + source["h"] / 2.0
                 start_group = ("option", source["id"], u"%s" % (option_key,))
-                start_available = max(6.0, source["row_h"] - 4.0)
+                start_available = wnfh_scheme_builtin_max(6.0, source["row_h"] - 4.0)
             elif source["kind"] == "choice":
                 # Локальный выбор не ветвится, но его общая линия должна
                 # выходить из блока вариантов, а не из середины заголовка.
@@ -1102,11 +1126,11 @@ init -997 python:
                 else:
                     start_base = source["y"] + source["h"] / 2.0
                 start_group = ("choice-local", source["id"])
-                start_available = max(12.0, source["h"] - WNFH_SCHEME_PORT_MARGIN)
+                start_available = wnfh_scheme_builtin_max(12.0, source["h"] - WNFH_SCHEME_PORT_MARGIN)
             else:
                 start_base = source["y"] + source["h"] / 2.0
                 start_group = ("node", source["id"])
-                start_available = max(12.0, source["h"] - WNFH_SCHEME_PORT_MARGIN)
+                start_available = wnfh_scheme_builtin_max(12.0, source["h"] - WNFH_SCHEME_PORT_MARGIN)
 
             end_base = target["y"] + target["h"] / 2.0
             route = {
@@ -1125,7 +1149,7 @@ init -997 python:
                 "end_y": float(end_base),
                 "end_base": float(end_base),
                 "end_group": target["id"],
-                "end_available": max(12.0, target["h"] - WNFH_SCHEME_PORT_MARGIN),
+                "end_available": wnfh_scheme_builtin_max(12.0, target["h"] - WNFH_SCHEME_PORT_MARGIN),
                 "exit_x": None,
                 "entry_x": None,
                 "bus_y": None,
@@ -1179,8 +1203,8 @@ init -997 python:
                     "end_y": route["end_y"],
                     "has_start": True,
                     "has_end": True,
-                    "span_top": min(route["start_y"], route["end_y"]),
-                    "span_bottom": max(route["start_y"], route["end_y"]),
+                    "span_top": wnfh_scheme_builtin_min(route["start_y"], route["end_y"]),
+                    "span_bottom": wnfh_scheme_builtin_max(route["start_y"], route["end_y"]),
                 })
             else:
                 gap_usages.setdefault(source_layer, []).append({
@@ -1464,8 +1488,8 @@ init -997 python:
 
             cursor = segment["x1"]
             for cluster in clusters:
-                gap_start = max(segment["x1"], cluster[0][0] - radius)
-                gap_end = min(segment["x2"], cluster[-1][0] + radius)
+                gap_start = wnfh_scheme_builtin_max(segment["x1"], cluster[0][0] - radius)
+                gap_end = wnfh_scheme_builtin_min(segment["x2"], cluster[-1][0] + radius)
                 if gap_end - gap_start < 6.0:
                     continue
                 if gap_start > cursor:
@@ -1506,8 +1530,8 @@ init -997 python:
                     merged.append([cut_start, cut_end])
             cursor = segment["y1"]
             for cut_start, cut_end in merged:
-                clipped_start = max(segment["y1"], cut_start)
-                clipped_end = min(segment["y2"], cut_end)
+                clipped_start = wnfh_scheme_builtin_max(segment["y1"], cut_start)
+                clipped_end = wnfh_scheme_builtin_min(segment["y2"], cut_end)
                 if clipped_start > cursor:
                     add_vertical_rect(segment["x"], cursor, clipped_start, segment["color"], segment["edge"])
                 if clipped_end > cursor:
@@ -1524,7 +1548,7 @@ init -997 python:
             "unbridged_crossings": total_crossings - bridged_crossings,
             "bus_crossings": bus_crossings,
             "vertical_crossings": vertical_roles,
-            "max_channels": max([len(usages) for usages in gap_usages.values()]) if gap_usages else 0,
+            "max_channels": wnfh_scheme_builtin_max([len(usages) for usages in gap_usages.values()]) if gap_usages else 0,
         }
         return drawn_edges, bridges, bus_bottom, stats
 
@@ -1650,12 +1674,11 @@ init -997 python:
 
         if kind == "choice":
             options = node.get("options", [])
-            if locked:
-                rows_start = 56
-                row_h = 24
-            else:
-                rows_start = 88
-                row_h = 38
+            # Размеры карточки не зависят от того, открыт ли узел:
+            # так запечённая раскладка остаётся действительной при любом
+            # прогрессе игрока и карточки не прыгают при открытии.
+            rows_start = 88
+            row_h = 38
             view["rows_start"] = rows_start
             view["row_h"] = row_h
             if not locked:
@@ -1699,44 +1722,36 @@ init -997 python:
                     "opened": path_opened,
                 })
             count = len(options)
-            if not locked and count < 1:
+            if count < 1:
                 count = 1
-            if locked and count < 1:
-                view["h"] = 84
-            else:
-                view["h"] = rows_start + count * row_h + 8
+            view["h"] = rows_start + count * row_h + 8
         elif kind == "flag":
-            if locked:
-                view["h"] = 84
-            else:
+            view["h"] = 96
+            if not locked:
                 view["title_display"] = wnfh_scheme_short(u"Флаг: %s" % (node.get("flag") or u""), 42)
                 view["flag_value_text"] = u"Значение: %s" % wnfh_scheme_flag_text(node.get("value"))
-                view["h"] = 96
         elif kind == "points":
-            if locked:
-                view["h"] = 84
-            else:
-                influence = node.get("influence") or {}
-                for tag in wnfh_scheme_score_keys(influence):
-                    try:
-                        amount = int(influence.get(tag, 0))
-                    except Exception:
-                        continue
-                    if not amount:
-                        continue
-                    view["point_rows"].append({
-                        "text": wnfh_scheme_short(u"%s %+d" % (wnfh_scheme_score_name(tag), amount), 30),
-                        "color": wnfh_scheme_score_color(tag),
-                    })
-                if not view["point_rows"]:
-                    view["point_rows"].append({"text": u"Без изменений", "color": wnfh_scheme_with_alpha(theme["light"], 0.55)})
-                view["h"] = 44 + len(view["point_rows"]) * 24 + 12
-                if view["h"] < 88:
-                    view["h"] = 88
+            influence = node.get("influence") or {}
+            for tag in wnfh_scheme_score_keys(influence):
+                try:
+                    amount = int(influence.get(tag, 0))
+                except Exception:
+                    continue
+                if not amount:
+                    continue
+                view["point_rows"].append({
+                    "text": wnfh_scheme_short(u"%s %+d" % (wnfh_scheme_score_name(tag), amount), 30),
+                    "color": wnfh_scheme_score_color(tag),
+                })
+            if not view["point_rows"]:
+                view["point_rows"].append({"text": u"Без изменений", "color": wnfh_scheme_with_alpha(theme["light"], 0.55)})
+            view["h"] = 44 + len(view["point_rows"]) * 24 + 12
+            if view["h"] < 88:
+                view["h"] = 88
         else:
+            view["h"] = 92
             if not locked:
                 view["title_display"] = wnfh_scheme_short(view["title"], 64)
-            view["h"] = 84 if locked else 92
 
         return view
 
@@ -1974,6 +1989,51 @@ init -997 python:
                 visual_edges.append(representative)
             edges = visual_edges
 
+        # Запечённая раскладка используется, только если она полностью
+        # покрывает видимые узлы дня и все итоговые стрелки. Если сценарий
+        # или сохранение принесли что-то незнакомое — ниже сработает старый
+        # автоматический расчёт, поэтому схема не может «потерять» узлы.
+        baked_layout = None
+        baked_routes = {}
+        baked_shift_x = 0
+        baked_shift_y = 0
+        use_baked_layout = False
+        catalog_data = merged.get("catalog", {})
+        if isinstance(catalog_data, wnfh_scheme_builtin_dict) and catalog_data.get("baked"):
+            baked_layouts = catalog_data.get("layouts") or {}
+            candidate_layout = baked_layouts.get(u"%s" % day)
+            if isinstance(candidate_layout, wnfh_scheme_builtin_dict):
+                candidate_nodes = candidate_layout.get("nodes") or {}
+                nodes_present = True
+                for view in views:
+                    if view["id"] not in candidate_nodes:
+                        nodes_present = False
+                        break
+                if nodes_present:
+                    candidate_routes = {}
+                    for baked_route in candidate_layout.get("routes") or []:
+                        if not isinstance(baked_route, wnfh_scheme_builtin_dict):
+                            continue
+                        if baked_route.get("grouped"):
+                            route_key = ("g", baked_route.get("from"), baked_route.get("to"))
+                        else:
+                            route_key = ("e", baked_route.get("from"), baked_route.get("option"), baked_route.get("to"))
+                        candidate_routes[route_key] = baked_route
+                    routes_present = True
+                    for edge in edges:
+                        source_view = view_by_id.get(edge.get("from"))
+                        if source_view is not None and source_view.get("kind") == "choice" and not source_view.get("branching", True):
+                            route_key = ("g", edge.get("from"), edge.get("to"))
+                        else:
+                            route_key = ("e", edge.get("from"), edge.get("option"), edge.get("to"))
+                        if route_key not in candidate_routes:
+                            routes_present = False
+                            break
+                    if routes_present:
+                        baked_layout = candidate_layout
+                        baked_routes = candidate_routes
+                        use_baked_layout = True
+
         node_ids = [view["id"] for view in views]
         adjacency = {}
         indegree = {}
@@ -1993,39 +2053,96 @@ init -997 python:
 
         layers = wnfh_scheme_assign_layers(node_ids, adjacency)
 
-        layer_groups = {}
-        for node_id in node_ids:
-            layer = layers.get(node_id, 0)
-            layer_groups.setdefault(layer, []).append(view_by_id[node_id])
+        if use_baked_layout:
+            baked_nodes = baked_layout.get("nodes") or {}
+            for view in views:
+                rect = baked_nodes.get(view["id"]) or {}
+                try:
+                    view["x"] = int(rect.get("x", view.get("x", 0)))
+                except Exception:
+                    view["x"] = 0
+                try:
+                    view["y"] = int(rect.get("y", view.get("y", 0)))
+                except Exception:
+                    view["y"] = 0
+                try:
+                    view["w"] = int(rect.get("w", view.get("w", WNFH_SCHEME_CARD_W)))
+                except Exception:
+                    pass
+                try:
+                    view["h"] = int(rect.get("h", view.get("h", 92)))
+                except Exception:
+                    pass
+            # Старые запечённые раскладки могли содержать отрицательные
+            # координаты (блок утащили выше/левее поля). Сдвигаем весь
+            # рисунок в положительную область, чтобы до него можно было
+            # докрутить. Новый СхемМастер уже сохраняет координаты с запасом.
+            min_baked_x = None
+            min_baked_y = None
+            for view in views:
+                if min_baked_x is None or view["x"] < min_baked_x:
+                    min_baked_x = view["x"]
+                if min_baked_y is None or view["y"] < min_baked_y:
+                    min_baked_y = view["y"]
+            for baked_route_item in baked_layout.get("routes") or []:
+                if not isinstance(baked_route_item, wnfh_scheme_builtin_dict):
+                    continue
+                for baked_segment in baked_route_item.get("segments") or []:
+                    if len(baked_segment) < 2:
+                        continue
+                    if min_baked_x is None or baked_segment[0] < min_baked_x:
+                        min_baked_x = baked_segment[0]
+                    if min_baked_y is None or baked_segment[1] < min_baked_y:
+                        min_baked_y = baked_segment[1]
+                for baked_bridge_item in baked_route_item.get("bridges") or []:
+                    if len(baked_bridge_item) < 2:
+                        continue
+                    if min_baked_x is None or baked_bridge_item[0] < min_baked_x:
+                        min_baked_x = baked_bridge_item[0]
+                    if min_baked_y is None or baked_bridge_item[1] < min_baked_y:
+                        min_baked_y = baked_bridge_item[1]
+            if min_baked_x is not None and min_baked_x < 8:
+                baked_shift_x = int(8 - min_baked_x)
+            if min_baked_y is not None and min_baked_y < 8:
+                baked_shift_y = int(8 - min_baked_y)
+            if baked_shift_x or baked_shift_y:
+                for view in views:
+                    view["x"] += baked_shift_x
+                    view["y"] += baked_shift_y
+        else:
+            layer_groups = {}
+            for node_id in node_ids:
+                layer = layers.get(node_id, 0)
+                layer_groups.setdefault(layer, []).append(view_by_id[node_id])
 
-        placed = {}
-        for layer_index in sorted(layer_groups.keys()):
-            group = layer_groups[layer_index]
-            for view in group:
-                centers = []
-                for predecessor in predecessors.get(view["id"], []):
-                    placed_predecessor = placed.get(predecessor)
-                    if placed_predecessor is not None:
-                        centers.append(placed_predecessor["y"] + placed_predecessor["h"] / 2.0)
-                if centers:
-                    view["_desired"] = sum(centers) / len(centers)
-                else:
-                    view["_desired"] = 0.0
-            group.sort(key=lambda item: (item["_desired"], item.get("order", 0)))
-            cursor = 0
-            for view in group:
-                has_predecessors = bool(predecessors.get(view["id"]))
-                if layer_index == 0 or not has_predecessors:
-                    y = cursor
-                else:
-                    y = int(view["_desired"] - view["h"] / 2.0)
-                    if y < cursor:
+            placed = {}
+            for layer_index in sorted(layer_groups.keys()):
+                group = layer_groups[layer_index]
+                for view in group:
+                    centers = []
+                    for predecessor in predecessors.get(view["id"], []):
+                        placed_predecessor = placed.get(predecessor)
+                        if placed_predecessor is not None:
+                            centers.append(placed_predecessor["y"] + placed_predecessor["h"] / 2.0)
+                    if centers:
+                        view["_desired"] = wnfh_scheme_builtin_sum(centers) / len(centers)
+                    else:
+                        view["_desired"] = 0.0
+                group.sort(key=lambda item: (item["_desired"], item.get("order", 0)))
+                cursor = 0
+                for view in group:
+                    has_predecessors = bool(predecessors.get(view["id"]))
+                    if layer_index == 0 or not has_predecessors:
                         y = cursor
-                view["x"] = 8 + layer_index * WNFH_SCHEME_COL_W
-                view["y"] = y
-                cursor = y + view["h"] + 30
-                placed[view["id"]] = view
-                view.pop("_desired", None)
+                    else:
+                        y = int(view["_desired"] - view["h"] / 2.0)
+                        if y < cursor:
+                            y = cursor
+                    view["x"] = 8 + layer_index * WNFH_SCHEME_COL_W
+                    view["y"] = y
+                    cursor = y + view["h"] + 30
+                    placed[view["id"]] = view
+                    view.pop("_desired", None)
 
         row_centers = {}
         for view in views:
@@ -2034,13 +2151,35 @@ init -997 python:
             for index, option in enumerate(view["options"]):
                 row_centers[(view["id"], option["key"])] = view["y"] + view["rows_start"] + index * view["row_h"] + 12
 
-        def edge_emphasis(edge):
-            edge_key = (edge.get("from"), edge.get("option"), edge.get("to"))
-            if recap and edge_key in new_edges:
-                return 3
-            if edge_key in current_edges:
-                return 2
+        opened_groups = {}
+        for opened_edge in opened_edges.values():
+            opened_source = opened_edge.get("from")
+            if opened_source in nonbranching_sources:
+                opened_groups[(opened_source, opened_edge.get("to"))] = True
+
+        def edge_matches_event(edge, event_key):
+            if edge.get("from") != event_key[0] or edge.get("to") != event_key[2]:
+                return False
+            if edge.get("from") in nonbranching_sources:
+                return True
+            return edge.get("option") == event_key[1]
+
+        def edge_is_opened(edge):
             if edge.get("id") in opened_edges:
+                return True
+            if edge.get("from") in nonbranching_sources:
+                return (edge.get("from"), edge.get("to")) in opened_groups
+            return False
+
+        def edge_emphasis(edge):
+            if recap:
+                for event_key in new_edges.keys():
+                    if edge_matches_event(edge, event_key):
+                        return 3
+            for event_key in current_edges.keys():
+                if edge_matches_event(edge, event_key):
+                    return 2
+            if edge_is_opened(edge):
                 return 1
             return 0
 
@@ -2054,14 +2193,54 @@ init -997 python:
                 return wnfh_scheme_with_alpha(theme["line"], 0.86)
             return wnfh_scheme_with_alpha(theme["line"], 0.32)
 
-        drawn_edges, bridges, bus_bottom, route_stats = wnfh_scheme_route_edges(
-            views,
-            edges,
-            view_by_id,
-            layers,
-            row_centers,
-            edge_color,
-        )
+        if use_baked_layout:
+            drawn_edges = []
+            bridges = []
+            bus_bottom = 0
+            route_stats = {"routes": len(edges), "baked": True}
+            for edge in edges:
+                source_view = view_by_id.get(edge.get("from"))
+                if source_view is not None and source_view.get("kind") == "choice" and not source_view.get("branching", True):
+                    route_key = ("g", edge.get("from"), edge.get("to"))
+                else:
+                    route_key = ("e", edge.get("from"), edge.get("option"), edge.get("to"))
+                baked_route = baked_routes.get(route_key)
+                if baked_route is None:
+                    continue
+                edge_color_value = edge_color(edge)
+                rgb_color, alpha = wnfh_scheme_color_parts(edge_color_value)
+                for segment in baked_route.get("segments") or []:
+                    if len(segment) < 4:
+                        continue
+                    drawn_edges.append({
+                        "x": int(segment[0]) + baked_shift_x,
+                        "y": int(segment[1]) + baked_shift_y,
+                        "w": int(segment[2]),
+                        "h": int(segment[3]),
+                        "color": edge_color_value,
+                        "edge": edge.get("id"),
+                        "orient": segment[4] if len(segment) > 4 else u"h",
+                    })
+                for baked_bridge in baked_route.get("bridges") or []:
+                    if len(baked_bridge) < 4:
+                        continue
+                    bridges.append({
+                        "x": int(baked_bridge[0]) + baked_shift_x,
+                        "y": int(baked_bridge[1]) + baked_shift_y,
+                        "w": int(baked_bridge[2]),
+                        "h": int(baked_bridge[3]),
+                        "color": rgb_color,
+                        "alpha": alpha,
+                    })
+        else:
+            drawn_edges, bridges, bus_bottom, route_stats = wnfh_scheme_route_edges(
+                views,
+                edges,
+                view_by_id,
+                layers,
+                row_centers,
+                edge_color,
+            )
 
         stubs = []
         for view in views:
@@ -2105,11 +2284,23 @@ init -997 python:
         layout["route_stats"] = route_stats
         layout["stubs"] = stubs
         layout["layers"] = layers
-        layout["width"] = max(WNFH_SCHEME_MIN_W, max_x + 48)
-        layout_bottom = max_y
-        if bus_bottom > layout_bottom:
-            layout_bottom = bus_bottom
-        layout["height"] = max(WNFH_SCHEME_MIN_H, layout_bottom + 48)
+        if use_baked_layout:
+            try:
+                baked_width = int(baked_layout.get("width") or 0)
+            except Exception:
+                baked_width = 0
+            try:
+                baked_height = int(baked_layout.get("height") or 0)
+            except Exception:
+                baked_height = 0
+            layout["width"] = wnfh_scheme_builtin_max(WNFH_SCHEME_MIN_W, max_x + 48, baked_width + baked_shift_x)
+            layout["height"] = wnfh_scheme_builtin_max(WNFH_SCHEME_MIN_H, max_y + 48, baked_height + baked_shift_y)
+        else:
+            layout["width"] = wnfh_scheme_builtin_max(WNFH_SCHEME_MIN_W, max_x + 48)
+            layout_bottom = max_y
+            if bus_bottom > layout_bottom:
+                layout_bottom = bus_bottom
+            layout["height"] = wnfh_scheme_builtin_max(WNFH_SCHEME_MIN_H, layout_bottom + 48)
         layout["new_count"] = len(new_ids) if recap else 0
         layout["node_count"] = len(views)
         opened_count = 0

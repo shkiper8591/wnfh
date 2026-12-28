@@ -1,3 +1,4 @@
 ignoreScripts: true
 nodeLinker: hoisted
 strictDepBuilds: false
+storeDir: ../.pnpm-store

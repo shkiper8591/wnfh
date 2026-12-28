@@ -15,6 +15,7 @@ import {
   type TableColumnsType,
 } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
+import { Link } from "react-router-dom";
 import type { AuditIssue, AuditReport, Severity } from "../../shared/api";
 import { useHub } from "../app/HubContext";
 import { PageHeader } from "../components/PageHeader";
@@ -36,10 +37,14 @@ const columns: TableColumnsType<AuditRow> = [
     key: "place",
     width: 310,
     render: (_, issue) => (
-      <div className="issue-place">
+      <Link
+        className="issue-place issue-open-link"
+        to={`/editor?file=${encodeURIComponent(issue.file)}&line=${issue.line}`}
+        title="Открыть эту строку в редакторе"
+      >
         <code>{issue.file}</code>
         <span>строка {issue.line}</span>
-      </div>
+      </Link>
     ),
   },
   {

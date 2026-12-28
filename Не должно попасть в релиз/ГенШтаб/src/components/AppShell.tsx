@@ -1,14 +1,28 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import {
   ApartmentOutlined,
   BookOutlined,
   CheckCircleOutlined,
   CodeOutlined,
+  EditOutlined,
   HomeOutlined,
 } from "@ant-design/icons";
-import { Button, Layout, Menu, Result, Spin, type MenuProps } from "antd";
+import {
+  Button,
+  Layout,
+  Menu,
+  Modal,
+  Result,
+  Spin,
+  type MenuProps,
+} from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useHub } from "../app/HubContext";
+import {
+  getEditorDirty,
+  saveAllOpenScenarios,
+  subscribeEditorGuard,
+} from "../app/editorGuard";
 
 const { Sider, Content } = Layout;
 
@@ -17,11 +31,13 @@ const TITLES: Record<string, string> = {
   "/kb": "База знаний",
   "/builder": "Конструктор",
   "/audit": "Проверка сценария",
+  "/editor": "Редактор сценариев",
   "/schemes": "СхемМастер",
 };
 
 const NAV_ITEMS: MenuProps["items"] = [
   { key: "/", icon: <HomeOutlined />, label: "Обзор" },
+  { key: "/editor", icon: <EditOutlined />, label: "Редактор" },
   { key: "/kb", icon: <BookOutlined />, label: "База знаний" },
   { key: "/builder", icon: <CodeOutlined />, label: "Конструктор" },
   { key: "/audit", icon: <CheckCircleOutlined />, label: "Проверка" },
@@ -32,6 +48,15 @@ export function AppShell() {
   const { data, loading, error, reload } = useHub();
   const location = useLocation();
   const navigate = useNavigate();
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(
+    null,
+  );
+  const [savingBeforeNavigation, setSavingBeforeNavigation] = useState(false);
+  const editorDirty = useSyncExternalStore(
+    subscribeEditorGuard,
+    getEditorDirty,
+    getEditorDirty,
+  );
 
   const section =
     location.pathname === "/"
@@ -42,6 +67,15 @@ export function AppShell() {
   useEffect(() => {
     document.title = `${pageTitle} · ГенШтаб`;
   }, [pageTitle]);
+
+  useEffect(() => {
+    const dispose = window.hub.onEditorSaveAllRequest(() => {
+      void saveAllOpenScenarios().then((ok) => {
+        void window.hub.editorCompleteClose(ok).catch(() => undefined);
+      });
+    });
+    return dispose;
+  }, []);
 
   if (!data) {
     if (error && !loading) {
@@ -76,7 +110,32 @@ export function AppShell() {
     );
   }
 
-  const flush = section === "/schemes";
+  const flush = section === "/schemes" || section === "/editor";
+
+  const handleMenuClick: MenuProps["onClick"] = ({ key }) => {
+    if (section === "/editor" && editorDirty && key !== "/editor") {
+      setPendingNavigation(key);
+      return;
+    }
+    navigate(key);
+  };
+
+  const leaveWithoutSaving = () => {
+    if (!pendingNavigation) return;
+    const target = pendingNavigation;
+    setPendingNavigation(null);
+    navigate(target);
+  };
+
+  const leaveAfterSaving = async () => {
+    if (!pendingNavigation) return;
+    const target = pendingNavigation;
+    setSavingBeforeNavigation(true);
+    const ok = await saveAllOpenScenarios();
+    setSavingBeforeNavigation(false);
+    setPendingNavigation(null);
+    if (ok) navigate(target);
+  };
 
   return (
     <Layout className="app-shell">
@@ -103,7 +162,7 @@ export function AppShell() {
           theme="dark"
           items={NAV_ITEMS}
           selectedKeys={[TITLES[section] ? section : "/"]}
-          onClick={({ key }) => navigate(key)}
+          onClick={handleMenuClick}
         />
         <div className="sider-footer" title="Локальное приложение">
           v{data.app.version} · локально
@@ -125,6 +184,45 @@ export function AppShell() {
           </Suspense>
         </Content>
       </Layout>
+      <Modal
+        open={pendingNavigation !== null}
+        title="Несохранённые изменения"
+        onCancel={() => {
+          if (!savingBeforeNavigation) setPendingNavigation(null);
+        }}
+        mask={{ closable: !savingBeforeNavigation }}
+        closable={!savingBeforeNavigation}
+        footer={[
+          <Button
+            key="cancel"
+            disabled={savingBeforeNavigation}
+            onClick={() => setPendingNavigation(null)}
+          >
+            Отмена
+          </Button>,
+          <Button
+            key="discard"
+            danger
+            disabled={savingBeforeNavigation}
+            onClick={leaveWithoutSaving}
+          >
+            Не сохранять
+          </Button>,
+          <Button
+            key="save"
+            type="primary"
+            loading={savingBeforeNavigation}
+            onClick={() => void leaveAfterSaving()}
+          >
+            Сохранить и перейти
+          </Button>,
+        ]}
+      >
+        <p>
+          В редакторе есть несохранённые сценарии. Сохранить их перед
+          переходом в другой раздел?
+        </p>
+      </Modal>
     </Layout>
   );
 }

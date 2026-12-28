@@ -15,6 +15,14 @@ const CHANNELS: HubChannelMap = {
   schemasterBake: "hub:schemaster:bake",
   schemasterLoadBaked: "hub:schemaster:load-baked",
   copyText: "hub:copy-text",
+  scenarioTree: "hub:scenario:tree",
+  scenarioRead: "hub:scenario:read",
+  scenarioSave: "hub:scenario:save",
+  scenarioSymbols: "hub:scenario:symbols",
+  scenarioWords: "hub:scenario:words",
+  editorSetDirty: "hub:editor:dirty",
+  editorCompleteClose: "hub:editor:close-result",
+  editorSaveAllRequest: "hub:editor:save-all-request",
 };
 
 async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -43,6 +51,20 @@ const bridge: HubBridge = {
   schemasterBake: (schema) => invoke(CHANNELS.schemasterBake, schema),
   schemasterLoadBaked: () => invoke(CHANNELS.schemasterLoadBaked),
   copyText: (text) => invoke(CHANNELS.copyText, text),
+  scenarioTree: () => invoke(CHANNELS.scenarioTree),
+  scenarioRead: (path) => invoke(CHANNELS.scenarioRead, path),
+  scenarioSave: (request) => invoke(CHANNELS.scenarioSave, request),
+  scenarioSymbols: () => invoke(CHANNELS.scenarioSymbols),
+  scenarioWords: () => invoke(CHANNELS.scenarioWords),
+  editorSetDirty: (dirty) => invoke(CHANNELS.editorSetDirty, dirty),
+  editorCompleteClose: (ok) => invoke(CHANNELS.editorCompleteClose, ok),
+  onEditorSaveAllRequest: (handler) => {
+    const listener = () => handler();
+    ipcRenderer.on(CHANNELS.editorSaveAllRequest, listener);
+    return () => {
+      ipcRenderer.removeListener(CHANNELS.editorSaveAllRequest, listener);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld("hub", bridge);

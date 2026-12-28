@@ -6,6 +6,12 @@ import type {
   SchemasterRelayoutPayload,
   SchemasterSchemaPayload,
   SchemasterStatusPayload,
+  ScenarioFilePayload,
+  ScenarioSaveRequest,
+  ScenarioSaveResult,
+  ScenarioSymbol,
+  ScenarioTreeEntry,
+  ScenarioWord,
   StatusPayload,
 } from "../../shared/api";
 import type { HubBridge } from "../../shared/bridge";
@@ -44,4 +50,18 @@ export const hubApi = {
   schemasterLoadBaked: (): Promise<SchemasterMutationPayload> =>
     bridge().schemasterLoadBaked(),
   copyText: (text: string): Promise<void> => bridge().copyText(text),
+  scenarioTree: (): Promise<ScenarioTreeEntry[]> => bridge().scenarioTree(),
+  scenarioRead: (path: string): Promise<ScenarioFilePayload> =>
+    bridge().scenarioRead(path),
+  scenarioSave: (request: ScenarioSaveRequest): Promise<ScenarioSaveResult> =>
+    bridge().scenarioSave(request),
+  scenarioSymbols: (): Promise<ScenarioSymbol[]> =>
+    bridge().scenarioSymbols(),
+  scenarioWords: (): Promise<ScenarioWord[]> => bridge().scenarioWords(),
+  editorSetDirty: (dirty: boolean): Promise<void> =>
+    bridge().editorSetDirty(dirty),
+  editorCompleteClose: (ok: boolean): Promise<void> =>
+    bridge().editorCompleteClose(ok),
+  onEditorSaveAllRequest: (handler: () => void): (() => void) =>
+    bridge().onEditorSaveAllRequest(handler),
 };

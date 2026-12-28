@@ -401,3 +401,72 @@ export type SchemasterRelayoutPayload = {
   positions?: Record<string, SchemeOffset>;
   offsets?: Record<string, SchemeOffset>;
 };
+
+/* ---------- Текстовый редактор сценариев ---------- */
+
+export type ScenarioEol = "lf" | "crlf";
+
+export interface ScenarioTreeEntry {
+  type: "directory" | "file";
+  name: string;
+  /** Путь относительно папки scripts, всегда через «/». */
+  path: string;
+  children?: ScenarioTreeEntry[];
+}
+
+export interface ScenarioFilePayload {
+  path: string;
+  name: string;
+  /** Содержимое с переводами строк, приведёнными к LF. */
+  content: string;
+  eol: ScenarioEol;
+  bom: boolean;
+  size: number;
+  modified_at: number;
+}
+
+export interface ScenarioSaveRequest {
+  path: string;
+  content: string;
+  eol: ScenarioEol;
+  bom: boolean;
+  /** Версия файла, открытая в редакторе; null — принудительная запись. */
+  expected_modified_at: number | null;
+}
+
+export interface ScenarioSaveResult {
+  status: "saved" | "conflict";
+  path: string;
+  size: number;
+  modified_at: number;
+}
+
+export type ScenarioSymbolKind =
+  | "function"
+  | "class"
+  | "label"
+  | "screen"
+  | "transform";
+
+export interface ScenarioSymbolParam {
+  name: string;
+  optional: boolean;
+}
+
+export interface ScenarioSymbol {
+  name: string;
+  kind: ScenarioSymbolKind;
+  file: string;
+  line: number;
+  params: ScenarioSymbolParam[];
+  signature: string;
+}
+
+export interface ScenarioWord {
+  word: string;
+  /** Сколько раз слово встретилось в проиндексированных сценариях. */
+  count: number;
+  /** Файл и строка первого вхождения. */
+  file: string;
+  line: number;
+}

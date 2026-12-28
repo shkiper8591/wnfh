@@ -1,4 +1,6 @@
 import { clipboard, type BrowserWindow } from "electron";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 export interface SmokeResult {
   ok: boolean;
@@ -45,8 +47,31 @@ async function navigate(win: BrowserWindow, hash: string): Promise<void> {
   );
 }
 
-export async function runSmoke(win: BrowserWindow): Promise<SmokeResult> {
+export async function runSmoke(
+  win: BrowserWindow,
+  modDir: string,
+): Promise<SmokeResult> {
   const checks: string[] = [];
+  const fixtureName = `__genshtab_smoke_${process.pid}.rpy`;
+  const fixturePath = path.join(modDir, "scripts", fixtureName);
+  const wordsFixtureName = `__genshtab_smoke_words_${process.pid}.rpy`;
+  const wordsFixturePath = path.join(modDir, "scripts", wordsFixtureName);
+  writeFileSync(
+    fixturePath,
+    [
+      "label genshtab_smoke:",
+      '    "Начальный текст"',
+      '    $ color_hex = "#FF3200"',
+      "    return",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  writeFileSync(
+    wordsFixturePath,
+    ["label genshtab_words:", "    pass", ""].join("\n"),
+    "utf8",
+  );
   try {
     await waitFor(
       win,
@@ -90,6 +115,304 @@ export async function runSmoke(win: BrowserWindow): Promise<SmokeResult> {
       throw new Error("Проверка сценария не показала список замечаний.");
     }
     checks.push("проверка сценария");
+
+    await navigate(win, "#/editor");
+    await waitFor(
+      win,
+      'document.querySelector(\'[data-testid="editor-page"]\') && document.querySelector(\'[data-testid="scenario-file"][data-path="config/wnfh_MAIN_FILE.rpy"]\')',
+      "редактор сценариев",
+    );
+    const scenarioCount = (await win.webContents.executeJavaScript(
+      `window.hub.scenarioTree().then(function walk(entries) {
+        return entries.reduce(function (sum, entry) {
+          if (entry.type === "file") return sum + 1;
+          return sum + (entry.children ? walk(entry.children) : 0);
+        }, 0);
+      })`,
+      true,
+    )) as number;
+    if (scenarioCount < 50) {
+      throw new Error(
+        `Редактор не увидел сценарии: найдено файлов ${scenarioCount}.`,
+      );
+    }
+    const indexedSymbols = (await win.webContents.executeJavaScript(
+      `window.hub.scenarioSymbols().then((symbols) =>
+        symbols.map((symbol) => symbol.kind + ":" + symbol.name),
+      )`,
+      true,
+    )) as string[];
+    if (
+      indexedSymbols.length < 20 ||
+      !indexedSymbols.includes("label:wnfh_main") ||
+      !indexedSymbols.includes("function:wnfh_set_time")
+    ) {
+      throw new Error(
+        `Индекс подсказок неполон: ${indexedSymbols.slice(0, 30).join(", ")}`,
+      );
+    }
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="scenario-file"][data-path="config/wnfh_MAIN_FILE.rpy"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-editor .cm-content") && document.querySelector(".cm-content").textContent.includes("wnfh_main") && document.querySelector(".cm-lineNumbers")',
+      "открытый сценарий в CodeMirror",
+    );
+    const editorInfo = (await win.webContents.executeJavaScript(
+      `(() => {
+        const editor = document.querySelector(".cm-editor");
+        const stage = document.querySelector(".editor-stage");
+        const sidebar = document.querySelector(".editor-sidebar");
+        const stageRect = stage ? stage.getBoundingClientRect() : null;
+        const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
+        return {
+          highlighted: editor ? editor.querySelectorAll(".cm-line span").length : 0,
+          tabs: document.querySelectorAll(".editor-tab").length,
+          activeTab: document.querySelector(".editor-tab.is-active .editor-tab-name")?.textContent || "",
+          stage: stageRect
+            ? { width: Math.round(stageRect.width), height: Math.round(stageRect.height) }
+            : null,
+          sidebar: sidebarRect
+            ? { width: Math.round(sidebarRect.width), height: Math.round(sidebarRect.height) }
+            : null,
+        };
+      })()`,
+      true,
+    )) as {
+      highlighted: number;
+      tabs: number;
+      activeTab: string;
+      stage: { width: number; height: number } | null;
+      sidebar: { width: number; height: number } | null;
+    };
+    if (
+      editorInfo.highlighted < 3 ||
+      editorInfo.tabs < 1 ||
+      editorInfo.activeTab !== "wnfh_MAIN_FILE.rpy" ||
+      !editorInfo.stage ||
+      editorInfo.stage.width < 500 ||
+      editorInfo.stage.height < 300 ||
+      !editorInfo.sidebar ||
+      editorInfo.sidebar.width < 180
+    ) {
+      throw new Error(
+        `Редактор отрисован не полностью: ${JSON.stringify(editorInfo)}`,
+      );
+    }
+
+    await win.webContents.executeJavaScript(
+      `document.querySelector('button[aria-label="Найти в сценарии"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-search") && document.querySelector(".cm-search input").getAttribute("placeholder") === "Найти"',
+      "поиск по открытому сценарию",
+    );
+    await win.webContents.executeJavaScript(
+      `document.querySelector(".cm-search button[name=close]").click(); true`,
+      true,
+    );
+    checks.push("редактор сценариев: дерево, вкладка, подсветка и поиск");
+
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="editor-open-file"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(\'input[aria-label="Быстрый поиск сценария"]\') && document.querySelectorAll(\'[data-testid="quick-open-file"]\').length > 20',
+      "быстрое открытие файла",
+    );
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="quick-open-file"][data-path=${JSON.stringify(fixtureName)}]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      `document.querySelector(".editor-tab.is-active .editor-tab-name")?.textContent === ${JSON.stringify(fixtureName)} && document.querySelector(".cm-content")?.textContent.includes("Начальный текст")`,
+      "временный сценарий для проверки сохранения",
+    );
+    checks.push("редактор сценариев: быстрое открытие");
+
+    await waitFor(
+      win,
+      'document.querySelector(".cm-content .wnfh-color-swatch")?.textContent === "#FF3200"',
+      "цветовая плашка hex-цвета",
+    );
+    const swatchStyle = (await win.webContents.executeJavaScript(
+      `(() => {
+        const swatch = document.querySelector(".cm-content .wnfh-color-swatch");
+        if (!swatch) return null;
+        const style = getComputedStyle(swatch);
+        return {
+          backgroundColor: style.backgroundColor,
+          color: style.color,
+        };
+      })()`,
+      true,
+    )) as { backgroundColor: string; color: string } | null;
+    if (
+      !swatchStyle ||
+      !swatchStyle.backgroundColor.includes("255, 50, 0") ||
+      !swatchStyle.color.includes("249, 246, 236")
+    ) {
+      throw new Error(
+        `Цветная плашка отрисована неверно: ${JSON.stringify(swatchStyle)}`,
+      );
+    }
+    checks.push("редактор сценариев: подсветка hex-цветов");
+
+    await win.webContents.executeJavaScript(
+      `(() => {
+        const content = document.querySelector(".cm-content");
+        content.focus();
+        return true;
+      })()`,
+      true,
+    );
+    win.webContents.insertText("wnfh_se");
+    await waitFor(
+      win,
+      'document.querySelector(".cm-tooltip-autocomplete") && Array.from(document.querySelectorAll(".cm-tooltip-autocomplete li")).some((item) => item.querySelector(".cm-completionLabel")?.textContent === "wnfh_set_time") && document.querySelector(".cm-tooltip-autocomplete").textContent.includes("Функции мода")',
+      "всплывающие подсказки функций мода",
+    );
+    await win.webContents.executeJavaScript(
+      `(() => {
+        const item = Array.from(document.querySelectorAll(".cm-tooltip-autocomplete li")).find((option) => option.querySelector(".cm-completionLabel")?.textContent === "wnfh_set_time");
+        if (!item) return false;
+        item.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+        return true;
+      })()`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-content")?.textContent.includes("$ wnfh_set_time()") && !document.querySelector(\'[data-testid="editor-save"]\').disabled',
+      "подстановка функции мода",
+    );
+    await waitFor(
+      win,
+      '!document.querySelector(\'[data-testid="editor-save"]\').disabled && document.querySelector(".editor-tab.is-active .editor-tab-dirty")',
+      "несохранённая правка в редакторе",
+    );
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="editor-save"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(\'[data-testid="editor-save"]\').disabled && document.querySelector(".editor-statusbar")?.textContent.includes("Сохранено в")',
+      "сохранение сценария в .rpy",
+    );
+    if (!readFileSync(fixturePath, "utf8").includes("$ wnfh_set_time()")) {
+      throw new Error("Подставленная функция не попала в файл после сохранения.");
+    }
+    await win.webContents.executeJavaScript(
+      `document.querySelector('button[aria-label="Показать подсказки"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-tooltip-autocomplete")',
+      "всплывающий список подсказок",
+    );
+    const completionPopup = (await win.webContents.executeJavaScript(
+      `(() => {
+        const popup = document.querySelector(".cm-tooltip-autocomplete");
+        return popup ? popup.textContent : "";
+      })()`,
+      true,
+    )) as string;
+    if (
+      !completionPopup.includes("label") ||
+      !completionPopup.includes("wnfh_set_time") ||
+      !completionPopup.includes("Ren’Py")
+    ) {
+      throw new Error(
+        `Список подсказок не содержит ожидаемых пунктов: ${completionPopup.slice(0, 500)}`,
+      );
+    }
+    checks.push(
+      "редактор сценариев: автодополнение Ren’Py и функций, сохранение .rpy",
+    );
+
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="editor-open-file"]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      `document.querySelector('[data-testid="quick-open-file"][data-path=${JSON.stringify(wordsFixtureName)}]')`,
+      "второй временный сценарий для проверки слов",
+    );
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-testid="quick-open-file"][data-path=${JSON.stringify(wordsFixtureName)}]').click(); true`,
+      true,
+    );
+    await waitFor(
+      win,
+      `document.querySelector(".editor-tab.is-active .editor-tab-name")?.textContent === ${JSON.stringify(wordsFixtureName)} && document.querySelector(".cm-content")?.textContent.includes("genshtab_words")`,
+      "открытие сценария для словарного автодополнения",
+    );
+    await win.webContents.executeJavaScript(
+      `document.querySelector(".cm-content").focus(); true`,
+      true,
+    );
+    await win.webContents.executeJavaScript(
+      `(() => {
+        const content = document.querySelector(".cm-content");
+        content.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "Tab",
+          code: "Tab",
+          keyCode: 9,
+          which: 9,
+          bubbles: true,
+          cancelable: true,
+        }));
+        return true;
+      })()`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-content")?.textContent.startsWith("    label genshtab_words") && !document.querySelector(".cm-content")?.textContent.includes("\\t")',
+      "Tab вставляет четыре пробела",
+    );
+    checks.push("редактор сценариев: Tab вставляет четыре пробела");
+
+    win.webContents.insertText("int");
+    await waitFor(
+      win,
+      'document.querySelector(".cm-tooltip-autocomplete") && document.querySelector(".cm-tooltip-autocomplete").textContent.includes("int_dining_hall_people_day") && document.querySelector(".cm-tooltip-autocomplete").textContent.includes("Слова из текста")',
+      "словарное автодополнение по началу слова",
+    );
+    const wordPopupText = (await win.webContents.executeJavaScript(
+      `document.querySelector(".cm-tooltip-autocomplete").textContent`,
+      true,
+    )) as string;
+    if (wordPopupText.includes("AddLove_points")) {
+      throw new Error(
+        "При вводе int показано слово, где int встречается в середине.",
+      );
+    }
+    await win.webContents.executeJavaScript(
+      `(() => {
+        const item = Array.from(document.querySelectorAll(".cm-tooltip-autocomplete li")).find((option) => option.querySelector(".cm-completionLabel")?.textContent === "int_dining_hall_people_day");
+        if (!item) return false;
+        item.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+        return true;
+      })()`,
+      true,
+    );
+    await waitFor(
+      win,
+      'document.querySelector(".cm-content")?.textContent.includes("int_dining_hall_people_day") && !document.querySelector(\'[data-testid="editor-save"]\').disabled',
+      "подстановка слова из текста",
+    );
+    checks.push("редактор сценариев: слова из текста по началу слова");
 
     await navigate(win, "#/schemes");
     await waitFor(
@@ -205,5 +528,8 @@ export async function runSmoke(win: BrowserWindow): Promise<SmokeResult> {
       checks,
       error: error instanceof Error ? error.message : String(error),
     };
+  } finally {
+    rmSync(fixturePath, { force: true });
+    rmSync(wordsFixturePath, { force: true });
   }
 }

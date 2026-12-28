@@ -30,6 +30,13 @@ import {
   workspacePaths,
   type Backend,
 } from "./backend";
+import {
+  listScenarioTree,
+  listScenarioSymbols,
+  listScenarioWords,
+  readScenarioFile,
+  saveScenarioFile,
+} from "./scenarios";
 import { runSmoke, type SmokeResult } from "./smoke";
 
 interface CliOptions {
@@ -42,6 +49,10 @@ interface CliOptions {
 let mainWindow: BrowserWindow | null = null;
 let backendRef: Backend | null = null;
 let allowedOrigin: string | null = null;
+let editorDirty = false;
+let allowEditorClose = false;
+let editorClosePromptOpen = false;
+let editorSaveAllPending = false;
 
 function parseCli(argv: string[]): CliOptions {
   const result: CliOptions = { smoke: false };
@@ -150,7 +161,7 @@ function requireDay(value: unknown): number {
   return value;
 }
 
-function registerIpc(backend: Backend): void {
+function registerIpc(backend: Backend, modDir: string): void {
   ipcMain.handle(HUB_CHANNELS.bootstrap, (event) => {
     assertTrustedSender(event);
     return fetchJson<Bootstrap>(backend.url, "api/hub/bootstrap", 60_000);
@@ -232,6 +243,52 @@ function registerIpc(backend: Backend): void {
     if (typeof text !== "string") throw new Error("Ожидается строка.");
     await clipboard.writeText(text);
   });
+  ipcMain.handle(HUB_CHANNELS.scenarioTree, (event) => {
+    assertTrustedSender(event);
+    return listScenarioTree(modDir);
+  });
+  ipcMain.handle(HUB_CHANNELS.scenarioRead, (event, relativePath: unknown) => {
+    assertTrustedSender(event);
+    if (typeof relativePath !== "string") {
+      throw new Error("Ожидается путь к сценарию.");
+    }
+    return readScenarioFile(modDir, relativePath);
+  });
+  ipcMain.handle(HUB_CHANNELS.scenarioSave, (event, value: unknown) => {
+    assertTrustedSender(event);
+    return saveScenarioFile(modDir, value);
+  });
+  ipcMain.handle(HUB_CHANNELS.scenarioSymbols, (event) => {
+    assertTrustedSender(event);
+    return listScenarioSymbols(modDir);
+  });
+  ipcMain.handle(HUB_CHANNELS.scenarioWords, (event) => {
+    assertTrustedSender(event);
+    return listScenarioWords(modDir);
+  });
+  ipcMain.handle(HUB_CHANNELS.editorSetDirty, (event, dirty: unknown) => {
+    assertTrustedSender(event);
+    if (typeof dirty !== "boolean") {
+      throw new Error("Ожидается признак несохранённых изменений.");
+    }
+    editorDirty = dirty;
+  });
+  ipcMain.handle(
+    HUB_CHANNELS.editorCompleteClose,
+    (event, ok: unknown) => {
+      assertTrustedSender(event);
+      if (typeof ok !== "boolean") {
+        throw new Error("Ожидается результат сохранения.");
+      }
+      if (!editorSaveAllPending) return;
+      editorSaveAllPending = false;
+      if (ok && mainWindow && !mainWindow.isDestroyed()) {
+        editorDirty = false;
+        allowEditorClose = true;
+        mainWindow.close();
+      }
+    },
+  );
 }
 
 function createWindow(show: boolean): BrowserWindow {
@@ -257,8 +314,48 @@ function createWindow(show: boolean): BrowserWindow {
   win.once("ready-to-show", () => {
     if (show) win.show();
   });
+  win.on("close", (event) => {
+    if (!editorDirty || allowEditorClose) return;
+    event.preventDefault();
+    if (editorClosePromptOpen || editorSaveAllPending) return;
+    editorClosePromptOpen = true;
+    void dialog
+      .showMessageBox(win, {
+        type: "warning",
+        title: "Несохранённые сценарии",
+        message: "В редакторе есть несохранённые изменения.",
+        detail: "Сохранить их перед закрытием ГенШтаба?",
+        buttons: [
+          "Сохранить и закрыть",
+          "Закрыть без сохранения",
+          "Отмена",
+        ],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      })
+      .then(({ response }) => {
+        editorClosePromptOpen = false;
+        if (win.isDestroyed()) return;
+        if (response === 0) {
+          editorSaveAllPending = true;
+          win.webContents.send(HUB_CHANNELS.editorSaveAllRequest);
+        } else if (response === 1) {
+          editorDirty = false;
+          allowEditorClose = true;
+          win.close();
+        }
+      })
+      .catch(() => {
+        editorClosePromptOpen = false;
+      });
+  });
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
+    editorDirty = false;
+    allowEditorClose = false;
+    editorClosePromptOpen = false;
+    editorSaveAllPending = false;
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
@@ -319,13 +416,13 @@ async function boot(): Promise<void> {
     python: process.env.WNFH_PYTHON,
   });
   backendRef = backend;
-  registerIpc(backend);
+  registerIpc(backend, modDir);
 
   mainWindow = createWindow(!cli.smoke);
   await loadWindow(mainWindow);
 
   if (cli.smoke) {
-    const result = await runSmoke(mainWindow);
+    const result = await runSmoke(mainWindow, modDir);
     writeSmokeResult(cli.smokeResult, result);
     backend.stop();
     backendRef = null;

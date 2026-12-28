@@ -6,6 +6,12 @@ import type {
   SchemasterRelayoutPayload,
   SchemasterSchemaPayload,
   SchemasterStatusPayload,
+  ScenarioFilePayload,
+  ScenarioSaveRequest,
+  ScenarioSaveResult,
+  ScenarioSymbol,
+  ScenarioTreeEntry,
+  ScenarioWord,
   StatusPayload,
 } from "./api";
 
@@ -21,6 +27,14 @@ export interface HubChannelMap {
   schemasterBake: "hub:schemaster:bake";
   schemasterLoadBaked: "hub:schemaster:load-baked";
   copyText: "hub:copy-text";
+  scenarioTree: "hub:scenario:tree";
+  scenarioRead: "hub:scenario:read";
+  scenarioSave: "hub:scenario:save";
+  scenarioSymbols: "hub:scenario:symbols";
+  scenarioWords: "hub:scenario:words";
+  editorSetDirty: "hub:editor:dirty";
+  editorCompleteClose: "hub:editor:close-result";
+  editorSaveAllRequest: "hub:editor:save-all-request";
 }
 
 export const HUB_CHANNELS: HubChannelMap = {
@@ -35,6 +49,14 @@ export const HUB_CHANNELS: HubChannelMap = {
   schemasterBake: "hub:schemaster:bake",
   schemasterLoadBaked: "hub:schemaster:load-baked",
   copyText: "hub:copy-text",
+  scenarioTree: "hub:scenario:tree",
+  scenarioRead: "hub:scenario:read",
+  scenarioSave: "hub:scenario:save",
+  scenarioSymbols: "hub:scenario:symbols",
+  scenarioWords: "hub:scenario:words",
+  editorSetDirty: "hub:editor:dirty",
+  editorCompleteClose: "hub:editor:close-result",
+  editorSaveAllRequest: "hub:editor:save-all-request",
 };
 
 /** Единственный контракт между renderer и main process. */
@@ -53,4 +75,12 @@ export interface HubBridge {
   schemasterBake(schema: SchemeDocument): Promise<SchemasterMutationPayload>;
   schemasterLoadBaked(): Promise<SchemasterMutationPayload>;
   copyText(text: string): Promise<void>;
+  scenarioTree(): Promise<ScenarioTreeEntry[]>;
+  scenarioRead(path: string): Promise<ScenarioFilePayload>;
+  scenarioSave(request: ScenarioSaveRequest): Promise<ScenarioSaveResult>;
+  scenarioSymbols(): Promise<ScenarioSymbol[]>;
+  scenarioWords(): Promise<ScenarioWord[]>;
+  editorSetDirty(dirty: boolean): Promise<void>;
+  editorCompleteClose(ok: boolean): Promise<void>;
+  onEditorSaveAllRequest(handler: () => void): () => void;
 }

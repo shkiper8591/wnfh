@@ -129,6 +129,18 @@ describe("интерфейс React + Ant Design", () => {
       copyText: async (text: string) => {
         copied = text;
       },
+      scenarioTree: async () => [],
+      scenarioRead: async () => {
+        throw new Error("Редактор сценариев не используется в этом тесте.");
+      },
+      scenarioSave: async () => {
+        throw new Error("Редактор сценариев не используется в этом тесте.");
+      },
+      scenarioSymbols: async () => [],
+      scenarioWords: async () => [],
+      editorSetDirty: async () => undefined,
+      editorCompleteClose: async () => undefined,
+      onEditorSaveAllRequest: () => () => undefined,
     } satisfies HubBridge;
 
     container = document.createElement("div");

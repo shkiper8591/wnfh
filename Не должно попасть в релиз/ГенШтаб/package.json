@@ -1,6 +1,6 @@
 {
   "name": "genshtab-desktop",
-  "version": "1.1.0",
+  "version": "1.5.0",
   "private": true,
   "description": "ГенШтаб мода «Мы не отсюда»: React + TypeScript + Ant Design в Electron",
   "author": "WNFH",
@@ -21,6 +21,14 @@
   },
   "devDependencies": {
     "@ant-design/icons": "^6.3.4",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

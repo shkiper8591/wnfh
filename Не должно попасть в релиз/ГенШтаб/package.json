@@ -17,7 +17,8 @@
     "test": "vitest run",
     "smoke": "tsc --noEmit && vite build && node scripts/build-electron.mjs && node scripts/run-smoke.mjs",
     "check": "vitest run && tsc --noEmit && vite build && node scripts/build-electron.mjs",
-    "dist": "tsc --noEmit && vite build && node scripts/build-electron.mjs && electron-builder --win portable && node scripts/prepare-release.mjs"
+    "prebuilt": "node scripts/pack-prebuilt.mjs",
+    "dist": "tsc --noEmit && vite build && node scripts/build-electron.mjs && electron-builder --win portable && node scripts/prepare-release.mjs && node scripts/pack-prebuilt.mjs"
   },
   "devDependencies": {
     "@ant-design/icons": "^6.3.4",

@@ -1,0 +1,18 @@
+{
+  "runtimeId": "1.7.0-20261228-221901",
+  "version": "1.7.0",
+  "archive": "runtime.7z",
+  "parts": [
+    "runtime.7z"
+  ],
+  "size": 100979382,
+  "sha256": "485820911ab5b35a434a8034944c0049660783fbd1ad54724ab15f65ce5ad3b1",
+  "cacheKey": "1.7.0-20261228-221901-485820911ab5",
+  "python": {
+    "version": "3.11.9",
+    "archive": "python-3.11.9-win64.7z",
+    "size": 5891699,
+    "sha256": "2169f98ee2a96e79af702b6ad4909a45d5cfca293285869ec544c2865f3252db"
+  },
+  "generatedAt": "2026-12-30T11:34:18.444Z"
+}

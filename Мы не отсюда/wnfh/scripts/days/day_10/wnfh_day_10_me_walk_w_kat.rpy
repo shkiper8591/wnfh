@@ -101,7 +101,7 @@ label d10_walk_w_kat:
     play ambience ambience_forest_evening fadein 5.0
     $ renpy.pause(0.5)
     window show dissolve2
-    $ wnfh_Data.FlagSet("d9_under_rain") == True
+    $ wnfh_Data.FlagSet("d9_under_rain")
     "Немного пробежавшись, мы вышли в пролесок."
     "Он был мне более менее знаком, поскольку мы здесь часто бывали с Алисой."
     "Ну, как бывали, скорее использовали как этакую тропу отступления после очередной своей авантюры."

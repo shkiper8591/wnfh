@@ -325,7 +325,7 @@ label d9_morning:
         if wnfh_Data.getChoice_points_sum("kat") >= 6:
 
             #$ wnfh.Data.addLovePoint({"kat":1})
-            $ wnfh_Data.FlagSet("d9_me_help_kat_w_sv") == True
+            $ wnfh_Data.FlagSet("d9_me_help_kat_w_sv")
             "Пораскинув немного мозгами, я подумал, что можно было бы помочь Кате в её деле."
             "Быть может, наша комсомолка подобреет и перестанет постоянно мучать наш клуб. Особенно если она, как выяснилось, неровно дышит к его основателю."
 

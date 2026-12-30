@@ -2546,8 +2546,8 @@ label wnfh_day_12:
     me "Аляяяяяярм!!!"
     #АЛЯЯЯЯЯЯЯЯЯЯЯРМ!!!!!! https://www.youtube.com/watch?v=Dm-uif8SYYs
     "Прокричал я во всю глотку и резко погрузился под воду."
-    
-    $ wnfh_get_achievement("alarm")
+
+    $ wnfh_Data.get_achievement("alarm")
     $ renpy.pause(1.0, hard=True)
     stop ambience fadeout 1.0
     play sound wnfh_sfx_list["vsplesk_vodi_3"] fadein 0.5

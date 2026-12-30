@@ -1,5 +1,5 @@
 label d9_me_alt_un_ending_mt:
-    $ wnfh_Data.FlagSet("d9_under_rain") == True
+    $ wnfh_Data.FlagSet("d9_under_rain")
     "Славя молча стояла и провожала взглядом Свету."
 
     show sl serious pioneer:
@@ -367,7 +367,7 @@ label d9_me_alt_un_ending_mt:
 
     if wnfh_Data.getChoice_points_sum("un") >= 6:
 
-        $ wnfh_Data.FlagSet("d9_sleep_w_un") == True
+        $ wnfh_Data.FlagSet("d9_sleep_w_un")
 
         un "М-Можно я[wp] С Семёном[wp]"
 
@@ -514,8 +514,8 @@ label d9_me_alt_un_ending_mt:
         jump d10_morning
 
 label d9_me_alt_un_ending_sl:
-    $ wnfh_Data.FlagSet("sl_judge") == True
-    $ wnfh_Data.FlagSet("d9_under_rain") == True
+    $ wnfh_Data.FlagSet("sl_judge")
+    $ wnfh_Data.FlagSet("d9_under_rain")
     "Славя молча стояла и провожала взглядом Свету."
     "Потупившись ещё какое-то время на месте, она огляделась вокруг и двинула вслед за ней."
 

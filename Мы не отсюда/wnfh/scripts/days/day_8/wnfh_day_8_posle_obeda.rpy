@@ -97,7 +97,7 @@ label d8_posle_obeda:
 
 label d8_posle_obeda_mt_angry:
 
-    $ wnfh_Data.FlagSet("mt_angry") == True
+    $ wnfh_Data.FlagSet("mt_angry")
 
     show mt normal pioneer at center with dissolve
     play sound sfx_open_dooor_campus_1

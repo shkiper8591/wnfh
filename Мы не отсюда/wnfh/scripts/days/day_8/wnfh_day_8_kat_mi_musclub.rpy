@@ -488,7 +488,7 @@ label d8_me_dv_yes_near_musclub:
 
     if wnfh_Data.FlagGet("mt_angry") == True:
 
-        $ wnfh_Data.FlagSet("double_nakazanie") == True
+        $ wnfh_Data.FlagSet("double_nakazanie")
 
     me "Всё равно вечером делать будет нечего."
     me "Поэтому, думаю, можно немного дать року."

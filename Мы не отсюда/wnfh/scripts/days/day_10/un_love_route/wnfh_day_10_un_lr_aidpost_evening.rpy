@@ -1,6 +1,6 @@
 label d10_un_lr_aidpost_evening:
 
-    $ wnfh_set_time("prolog")
+    $ wnfh_set_time("prologue")
     scene anim prolog_2 with sphere_blure_dissolve2
     play music wnfh_music_list["urban_prairie"] fadein 4.5
     $ renpy.pause(0.3)

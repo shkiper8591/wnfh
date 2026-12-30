@@ -94,19 +94,37 @@ function Extract-SevenZip {
     [string]$Archive,
     [string]$Destination,
     [string]$ExpectedFile,
-    [string]$Description
+    [string]$Description,
+    [string]$SevenZip
   )
-  $tar = Find-TarExecutable
-  if (-not $tar) {
-    throw "В системе не найден tar.exe (нужна Windows 10 1803 или новее). Нечем распаковать $Description."
-  }
   if (Test-Path -LiteralPath $Destination) {
     Remove-Item -LiteralPath $Destination -Recurse -Force
   }
   New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-  & $tar -xf $Archive -C $Destination
-  if ($LASTEXITCODE -ne 0) {
-    throw "Не удалось распаковать $Description (tar.exe вернул код $LASTEXITCODE)."
+  # Собственный 7za.exe поддерживает LZMA2 независимо от версии системного
+  # tar.exe; tar оставлен только как аварийный запасной вариант.
+  $useBundledSevenZip = [bool]($SevenZip -and (Test-Path -LiteralPath $SevenZip -PathType Leaf))
+  if ($env:GEN_SHTAB_DEBUG) {
+    if ($useBundledSevenZip) {
+      Write-Info ("Распаковываю " + $Description + " через встроенный 7za.exe.")
+    } else {
+      Write-Info ("Распаковываю " + $Description + " через системный tar.exe.")
+    }
+  }
+  if ($useBundledSevenZip) {
+    & $SevenZip x -y ("-o" + $Destination) $Archive -bso0 -bsp0
+    if ($LASTEXITCODE -ne 0) {
+      throw "Не удалось распаковать $Description (7za.exe вернул код $LASTEXITCODE)."
+    }
+  } else {
+    $tar = Find-TarExecutable
+    if (-not $tar) {
+      throw "Не найден встроенный 7za.exe (prebuilt\tools\7za.exe), а системный tar.exe отсутствует. Нечем распаковать $Description."
+    }
+    & $tar -xf $Archive -C $Destination
+    if ($LASTEXITCODE -ne 0) {
+      throw "Не удалось распаковать $Description (tar.exe вернул код $LASTEXITCODE)."
+    }
   }
   if (-not (Test-Path -LiteralPath (Join-Path $Destination $ExpectedFile) -PathType Leaf)) {
     throw "В архиве $Description нет файла $ExpectedFile."
@@ -195,6 +213,11 @@ try {
   $manifest = $null
   $prebuiltDir = Join-Path $launcherRoot 'prebuilt'
   $manifestPath = Join-Path $prebuiltDir 'manifest.json'
+  $sevenZipExe = Join-Path $prebuiltDir 'tools\7za.exe'
+  if (-not (Test-Path -LiteralPath $sevenZipExe -PathType Leaf)) {
+    $sevenZipCommand = Get-Command 7za.exe -ErrorAction SilentlyContinue
+    if ($sevenZipCommand) { $sevenZipExe = $sevenZipCommand.Source } else { $sevenZipExe = $null }
+  }
   if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
     try {
       $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -301,7 +324,7 @@ try {
           }
         }
 
-        Extract-SevenZip -Archive $combinedArchive -Destination $staging -ExpectedFile 'GenShtab.exe' -Description 'встроенную сборку'
+        Extract-SevenZip -Archive $combinedArchive -Destination $staging -ExpectedFile 'GenShtab.exe' -Description 'встроенную сборку' -SevenZip $sevenZipExe
         if (Test-Path -LiteralPath $cacheDir) {
           Remove-Item -LiteralPath $cacheDir -Recurse -Force
         }
@@ -379,7 +402,7 @@ try {
                   throw "Архив встроенного Python повреждён: контрольная сумма не совпала."
                 }
               }
-              Extract-SevenZip -Archive $pythonArchive -Destination $pythonStaging -ExpectedFile 'python.exe' -Description 'встроенный Python'
+              Extract-SevenZip -Archive $pythonArchive -Destination $pythonStaging -ExpectedFile 'python.exe' -Description 'встроенный Python' -SevenZip $sevenZipExe
               if (Test-Path -LiteralPath $pythonDir) {
                 Remove-Item -LiteralPath $pythonDir -Recurse -Force
               }

@@ -6,12 +6,12 @@
 
 ## Запуск
 
-Собирать приложение и устанавливать Node/pnpm не нужно: готовый быстрый runtime (`prebuilt/runtime.7z`), встроенный Python 3.11.9 (`prebuilt/python-3.11.9-win64.7z`) и манифест `prebuilt/manifest.json` уже лежат в репозитории.
+Собирать приложение и устанавливать Node/pnpm не нужно: готовый быстрый runtime (`prebuilt/runtime.7z`), встроенный Python 3.11.9 (`prebuilt/python-3.11.9-win64.7z`), собственный распаковщик `prebuilt/tools/7za.exe` с лицензиями и манифест `prebuilt/manifest.json` уже лежат в репозитории.
 
 Дважды щёлкните **`Запустить ГенШтаб.bat`**. При первом запуске новой сборки лаунчер:
 
 1. находит корень мастерской, поднимаясь вверх от своей папки (признаки — `Мы не отсюда\wnfh` и `Не должно попасть в релиз\СхемМастер\wnfh_scheme.project.json`), поэтому репозиторий можно положить в любую папку на любом диске;
-2. один раз распаковывает встроенный runtime и Python в `%LOCALAPPDATA%\GenShtab\runtime\...` и `%LOCALAPPDATA%\GenShtab\python\...`;
+2. один раз распаковывает встроенный runtime и Python в `%LOCALAPPDATA%\GenShtab\runtime\...` и `%LOCALAPPDATA%\GenShtab\python\...` встроенным `7za.exe` (системный `tar.exe` нужен только как аварийный запасной вариант);
 3. запускает `GenShtab.exe` с найденным `--workspace` и встроенным Python.
 
 При следующих запусках распаковка не повторяется. Если `release\app` новее встроенной сборки (например, после локального `pnpm dist`), лаунчер возьмёт её. Старый запасной путь через `release\GenShtab-portable.exe` тоже сохранён.
@@ -20,7 +20,7 @@
 
 Копия runtime в `LocalAppData` нужна из-за особенности этой Windows-среды: после DSH на рабочей папке может остаться метка **Low integrity**, и Chromium/Electron из неё завершается до появления окна (`0x80000003` или `0xC0000005`). Копия в обычной папке запускается штатно. Поэтому dev-скрипты на Windows также один раз кэшируют Electron в `%LOCALAPPDATA%\GenShtab\electron-runtime\<версия>`.
 
-Для запуска через батник нужна только Windows 10 1803+ x64 (системный `tar.exe` распаковывает 7z). Python, Node и pnpm товарищу не нужны. Для разработки — Node 22.12+ и pnpm 11; Python 3.8+ нужен для `pnpm dev`, тестов и прямого запуска `GenShtab.exe` в обход батника.
+Для запуска через батник нужна только Windows 10/11 x64. Архив распаковывает встроенный `prebuilt\tools\7za.exe`, поэтому системный `tar.exe` без поддержки LZMA (ошибка `LZMA codec is unsupported`) больше не мешает. Python, Node и pnpm товарищу не нужны. Для разработки — Node 22.12+ и pnpm 11; Python 3.8+ нужен для `pnpm dev`, тестов и прямого запуска `GenShtab.exe` в обход батника.
 
 ### Разработка
 

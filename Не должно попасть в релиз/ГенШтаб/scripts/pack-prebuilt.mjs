@@ -38,6 +38,7 @@ function find7za() {
   const candidates = [];
   if (process.env.GENSHTAB_7ZA) candidates.push(process.env.GENSHTAB_7ZA);
   candidates.push(
+    path.join(prebuiltDir, "tools", "7za.exe"),
     path.join(root, "node_modules", "7zip-bin", "win", "x64", "7za.exe"),
     "C:\\Program Files\\7-Zip\\7za.exe",
     "C:\\Program Files\\7-Zip\\7z.exe",
